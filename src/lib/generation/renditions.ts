@@ -1,6 +1,10 @@
 import { LANGS, isLang, type Lang } from "@/lib/lang";
 import type { GenerationDeps } from "./types";
 
+function logFailure(step: string, lang: Lang, pieceId: string, e: unknown) {
+  console.error(`generateRenditions: ${step} failed for ${lang}, piece ${pieceId}:`, e instanceof Error ? e.message : "error");
+}
+
 export async function generateRenditions(
   piece: { id: string; text: string; lang: string },
   deps: GenerationDeps,
@@ -18,7 +22,8 @@ export async function generateRenditions(
       let audio: { bytes: Uint8Array; mime: string } | undefined;
       try {
         audio = await deps.speaker.speak(text, lang);
-      } catch {
+      } catch (e) {
+        logFailure("speech", lang, piece.id, e);
         audio = undefined; // text-only rendition
       }
 
@@ -28,12 +33,13 @@ export async function generateRenditions(
         result.audio = !!audio;
       } catch (e) {
         if (!audio) throw e;
+        logFailure("save with audio", lang, piece.id, e);
         // audio upload may be the cause: keep the text
         await deps.store.save(piece.id, lang, { text, isTranslation });
         result.text = true;
       }
     } catch (e) {
-      console.error(`generateRenditions: ${lang} failed for piece ${piece.id}:`, e instanceof Error ? e.message : "error");
+      logFailure("translate/save", lang, piece.id, e);
     }
     return result;
   }

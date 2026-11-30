@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateRenditions } from "@/lib/generation/renditions";
 import { fakeSpeaker, fakeTranslator } from "@/lib/generation/fake";
 import type { RenditionStore, Translator } from "@/lib/generation/types";
@@ -17,6 +17,8 @@ function memoryStore() {
 }
 
 describe("generateRenditions", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("en piece: saves en as original, el and tr as translations, all with audio", async () => {
     const { rows, store } = memoryStore();
     const res = await generateRenditions(
@@ -41,6 +43,7 @@ describe("generateRenditions", () => {
   });
 
   it("FAIL_SPEAK: three text renditions saved, none with audio, result audio:false", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { rows, store } = memoryStore();
     const res = await generateRenditions(
       { id: "p3", text: "FAIL_SPEAK gate", lang: "en" },
@@ -49,9 +52,14 @@ describe("generateRenditions", () => {
     expect(rows.size).toBe(3);
     expect([...rows.values()].some((r) => r.hasAudio)).toBe(false);
     expect(res.every((r) => r.text && !r.audio)).toBe(true);
+    expect(errSpy).toHaveBeenCalled();
+    for (const lang of ["el", "en", "tr"]) {
+      expect(errSpy.mock.calls.some((c) => String(c[0]).includes("p3") && String(c[0]).includes(` ${lang},`))).toBe(true);
+    }
   });
 
   it("translator throws for tr only: el and en saved, tr absent, no exception", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const { rows, store } = memoryStore();
     const translator: Translator = {
       async translate(text, to, from) {
