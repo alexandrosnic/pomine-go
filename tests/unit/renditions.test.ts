@@ -32,6 +32,17 @@ describe("generateRenditions", () => {
     expect(res.every((r) => r.text && r.audio)).toBe(true);
   });
 
+  it("only: generates just the listed languages", async () => {
+    const { rows, store } = memoryStore();
+    const res = await generateRenditions(
+      { id: "p3", text: "Hello gate", lang: "en" },
+      { translator: fakeTranslator, speaker: fakeSpeaker, store },
+      ["tr"],
+    );
+    expect([...rows.keys()]).toEqual(["tr"]);
+    expect(res).toEqual([{ lang: "tr", text: true, audio: true }]);
+  });
+
   it('piece in "und": all three saved as translations', async () => {
     const { rows, store } = memoryStore();
     await generateRenditions(

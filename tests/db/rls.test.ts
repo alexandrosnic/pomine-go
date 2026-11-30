@@ -66,16 +66,15 @@ describe("places", () => {
     expect(error).not.toBeNull();
   });
 
-  it("user cannot insert source osm but can insert source user", async () => {
+  it("a signed-in user cannot insert places directly (create_place is the only way)", async () => {
     const user = await asUser("alice");
     const id = await userId(user);
-    const row = { names: { en: "x" }, location: "SRID=4326;POINT(33 35)" };
-    const bad = await user.from("places").insert({ ...row, source: "osm", created_by: id });
-    expect(bad.error).not.toBeNull();
-    const spoof = await user.from("places").insert({ ...row, source: "user", created_by: null });
-    expect(spoof.error).not.toBeNull();
-    const ok = await user.from("places").insert({ ...row, source: "user", created_by: id });
-    expect(ok.error).toBeNull();
+    const row = { names: { en: "Direct" }, location: "SRID=4326;POINT(33 35)" };
+    for (const over of [{ source: "osm", created_by: id }, { source: "user", created_by: null }, { source: "user", created_by: id }]) {
+      const { error } = await user.from("places").insert({ ...row, ...over });
+      expect(error).not.toBeNull();
+    }
+    expect((await svc.from("places").select("id").eq("names->>en", "Direct")).data).toEqual([]);
   });
 
   it("user cannot insert an already hidden place", async () => {

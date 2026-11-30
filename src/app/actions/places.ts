@@ -22,7 +22,7 @@ function pointFromEwkb(hex: unknown): { lat: number; lng: number } | null {
 }
 
 export async function createPlace(name: string, lat: number, lng: number, confirmNew: boolean): Promise<CreatePlaceResult> {
-  const user = await requireUser("/add/place");
+  await requireUser("/add/place");
   const v = validatePlaceName(name);
   if (!v.ok) return { ok: false, error: "invalid" };
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
@@ -31,7 +31,8 @@ export async function createPlace(name: string, lat: number, lng: number, confir
   const supabase = await createClient();
 
   if (!confirmNew) {
-    const { data } = await supabase.rpc("places_within", { p_lat: lat, p_lng: lng, p_m: SIMILAR_M });
+    const { data, error: nearError } = await supabase.rpc("places_within", { p_lat: lat, p_lng: lng, p_m: SIMILAR_M });
+    if (nearError) return { ok: false, error: "invalid" };
     if (data?.length) {
       const lang = await getLang();
       return {
@@ -49,12 +50,8 @@ export async function createPlace(name: string, lat: number, lng: number, confir
     }
   }
 
-  // the radius is not sent: the database gives user places the default
-  const { data, error } = await supabase
-    .from("places")
-    .insert({ source: "user", created_by: user.id, names: { und: v.name }, location: `SRID=4326;POINT(${lng} ${lat})` })
-    .select("id")
-    .single();
-  if (error || !data) return { ok: false, error: "invalid" };
-  return { ok: true, placeId: data.id };
+  // the function validates the name and fixes source, names shape, radius and the rest
+  const { data, error } = await supabase.rpc("create_place", { p_name: v.name, p_lat: lat, p_lng: lng });
+  if (error || typeof data !== "string") return { ok: false, error: "invalid" };
+  return { ok: true, placeId: data };
 }

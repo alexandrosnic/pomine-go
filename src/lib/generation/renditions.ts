@@ -8,6 +8,7 @@ function logFailure(step: string, lang: Lang, pieceId: string, e: unknown) {
 export async function generateRenditions(
   piece: { id: string; text: string; lang: string },
   deps: GenerationDeps,
+  only?: Lang[],
 ): Promise<Array<{ lang: Lang; text: boolean; audio: boolean }>> {
   const source = isLang(piece.lang) ? piece.lang : undefined;
 
@@ -44,5 +45,5 @@ export async function generateRenditions(
     return result;
   }
 
-  return Promise.all(LANGS.map(one));
+  return Promise.all(LANGS.filter((l) => !only || only.includes(l)).map(one));
 }

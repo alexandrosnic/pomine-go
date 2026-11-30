@@ -121,6 +121,30 @@ test("a failed audio step still saves the piece, shows Audio not ready, and only
   await reader.close();
 });
 
+test("retrying only regenerates the renditions whose audio is missing", async ({ page, context }) => {
+  const handle = await signInAs(page, `/add/piece/${placeA}`);
+  const text = `${TEXT} Retry me.`;
+  await post(page, text);
+  await expect(page.getByText("Your piece is posted.")).toBeVisible();
+  const pieceId = await pieceIdByText(text);
+  const svc = asService();
+  // el keeps its audio but gets a sentinel text; tr loses its audio
+  expect((await svc.from("piece_renditions").update({ text: "SENTINEL" }).eq("piece_id", pieceId).eq("lang", "el")).error).toBeNull();
+  expect((await svc.from("piece_renditions").update({ audio_path: null }).eq("piece_id", pieceId).eq("lang", "tr")).error).toBeNull();
+
+  await context.addCookies([{ name: "lang", value: "tr", url: "http://localhost:3000" }]);
+  await page.goto(`/place/${placeA}`);
+  const mine = page.getByTestId("piece").filter({ hasText: `@${handle}` });
+  await expect(mine).toContainText("Audio not ready");
+  await mine.getByRole("button", { name: "Try again" }).click();
+  await expect(mine.locator("audio")).toHaveCount(1);
+
+  const { data } = await svc.from("piece_renditions").select("lang, text, audio_path").eq("piece_id", pieceId);
+  const by = Object.fromEntries((data ?? []).map((r) => [r.lang, r]));
+  expect(by.el.text).toBe("SENTINEL");
+  expect(by.tr.audio_path).toBe(`gen/${pieceId}/tr.mp3`);
+});
+
 test("editing a rated piece keeps its stars", async ({ page }) => {
   const handle = await signInAs(page, `/add/piece/${placeA}`);
   const original = `${TEXT} Original wording.`;
