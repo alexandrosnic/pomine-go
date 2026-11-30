@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import PieceActions from "@/components/PieceActions";
 import { Listen } from "@/components/PlaceCard";
+import ReportButton from "@/components/ReportButton";
 import { PieceRatingHere } from "@/components/Stars";
 import { getUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang.server";
@@ -52,9 +53,12 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
               returnTo={`/place/${id}`}
             />
             <p className="whitespace-pre-line">{p.text}</p>
-            <p className="text-sm text-gray-600">
-              {p.is_house ? `@${p.author_handle}` : <Link href={`/u/${p.author_handle}`} className="underline">@{p.author_handle}</Link>}
-            </p>
+            <div className="flex flex-wrap items-baseline gap-3 text-sm text-gray-600">
+              <span>
+                {p.is_house ? `@${p.author_handle}` : <Link href={`/u/${p.author_handle}`} className="underline">@{p.author_handle}</Link>}
+              </span>
+              {!(user && user.handle === p.author_handle) && <ReportButton targetType="piece" targetId={p.id} />}
+            </div>
             <Listen piece={p} />
             {user && (user.handle === p.author_handle || user.isAdmin) && (
               <PieceActions
@@ -67,9 +71,12 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
           </li>
         ))}
       </ul>
-      <Link href={`/add/piece/${id}`} className="underline text-sm">
-        Add your own piece
-      </Link>
+      <div className="flex flex-wrap items-baseline gap-3">
+        <Link href={`/add/piece/${id}`} className="underline text-sm">
+          Add your own piece
+        </Link>
+        <ReportButton targetType="place" targetId={id} />
+      </div>
     </main>
   );
 }

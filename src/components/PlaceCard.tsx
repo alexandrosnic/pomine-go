@@ -4,6 +4,7 @@ import { audioUrl } from "@/lib/audio";
 import { pickName, type Lang } from "@/lib/lang";
 import type { Piece, Place } from "@/lib/types";
 import PiecePlayer from "./PiecePlayer";
+import ReportButton from "./ReportButton";
 import { PieceRating } from "./Stars";
 
 export function Listen({ piece }: { piece: Piece }) {
@@ -79,9 +80,12 @@ export default function PlaceCard({
             onRated={onRated}
           />
           <p className="line-clamp-3 whitespace-pre-line">{top.text}</p>
-          <p className="text-sm text-gray-600">
-            {top.is_house ? `@${top.author_handle}` : <Link href={`/u/${top.author_handle}`} className="underline">@{top.author_handle}</Link>}
-          </p>
+          <div className="flex flex-wrap items-baseline gap-3 text-sm text-gray-600">
+            <span>
+              {top.is_house ? `@${top.author_handle}` : <Link href={`/u/${top.author_handle}`} className="underline">@{top.author_handle}</Link>}
+            </span>
+            {!(userHandle && userHandle === top.author_handle) && <ReportButton targetType="piece" targetId={top.id} />}
+          </div>
           <div className="space-y-1">
             {queued && <p className="text-sm text-gray-600">Another piece is still playing. This one plays next.</p>}
             <PiecePlayer
@@ -111,6 +115,7 @@ export default function PlaceCard({
         <Link href={`/add/piece/${place.id}`} className="underline">
           Add your own piece
         </Link>
+        <ReportButton targetType="place" targetId={place.id} />
       </div>
     </section>
   );

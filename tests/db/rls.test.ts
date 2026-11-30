@@ -207,14 +207,15 @@ describe("reports", () => {
     expect((await (await asAdmin()).from("reports").select("id")).data).toHaveLength(1);
   });
 
-  it("signed-in user inserts their own report only; anon cannot", async () => {
+  it("no client can insert a report directly (only report_content creates them)", async () => {
     const user = await asUser("alice");
     const bob = await asUser("bob");
     const place = await newPlace();
     const row = { target_type: "place", target_id: place.id, reason: "wrong" };
-    expect((await user.from("reports").insert({ ...row, reporter_id: await userId(user) })).error).toBeNull();
+    expect((await user.from("reports").insert({ ...row, reporter_id: await userId(user) })).error).not.toBeNull();
     expect((await user.from("reports").insert({ ...row, reporter_id: await userId(bob) })).error).not.toBeNull();
     expect((await asAnon().from("reports").insert({ ...row, reporter_id: await userId(user) })).error).not.toBeNull();
+    expect((await svc.from("reports").select("id")).data).toHaveLength(0);
   });
 
   it("only admins can update reports", async () => {

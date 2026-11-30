@@ -56,3 +56,8 @@
 - Header "Leaderboard" link and own-handle link to the profile; `@handle` on the place page and place card links to the profile except for house accounts.
 - Added `tests/db/profiles.test.ts` and `tests/e2e/profile.spec.ts`.
 - Task 10 fix round 1: migration `0010_hidden_places.sql` makes a hidden place hide its pieces everywhere (`piece_stats`, `contributor_scores` now with `limit 100`, `rate_piece`, `claim_retry` for non-admins, `pieces` select policy and so renditions); added db and e2e tests for it and for the profile links in the header, place page and place card.
+
+## Task 11: Reports and admin (2026-12-01)
+- Migration `0011_reports.sql`: `report_content(type, id, reason)` (security definer, authenticated only; `not_authenticated`, `profile_incomplete`, `invalid`, `not_found` for content a non-admin cannot see, `rate_limited` at 20 reports per 24 hours; a repeat of an open report is a no-op). Direct client inserts into `reports` are revoked, and `reports.reason` is now required with a 1 to 300 character check.
+- Server actions `report`, `setHidden`, `resolveReport` (`src/app/actions/reports.ts`); the last two reject non-admins and run in the admin's own session. `ReportButton` on every place and piece (not the reader's own pieces); `/admin` lists open reports newest first with Hide/Unhide, Resolve and Regenerate audio (404 for everyone but admins); header "Admin" link for admins.
+- Added `tests/db/reports.test.ts` and `tests/e2e/admin.spec.ts`.

@@ -14,6 +14,7 @@ export default async function AuthStatus() {
       ) : (
         <span data-testid="auth-handle" className="font-medium">{user.handle}</span>
       )}
+      {user.isAdmin && <Link href="/admin" className="underline">Admin</Link>}
       <form action={signOut}>
         <button type="submit" className="rounded bg-gray-200 px-2 py-1 font-medium">Sign out</button>
       </form>
