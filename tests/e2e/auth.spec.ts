@@ -19,7 +19,7 @@ async function magicLink(email: string): Promise<string> {
     const id = list.messages?.[0]?.ID;
     if (id) {
       const msg = await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json();
-      const m = /https?:\/\/[^\s"'<>]*\/auth\/v1\/verify[^\s"'<>]*/.exec(`${msg.Text}\n${msg.HTML}`);
+      const m = /https?:\/\/[^\s"'<>]*\/auth\/callback\?[^\s"'<>]*token_hash=[^\s"'<>]*/.exec(`${msg.Text}\n${msg.HTML}`);
       if (m) return m[0].replace(/&amp;/g, "&");
     }
     await new Promise((r) => setTimeout(r, 250));
@@ -79,4 +79,20 @@ test("a signed-out visitor to /add/place is sent to sign-in and returned afterwa
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/add\/place$/);
   await expect(page.getByRole("heading", { name: "Add a place" })).toBeVisible();
+});
+
+test("the link works in a different browser from the one that requested it", async ({ page, browser }) => {
+  const email = `other-${run}@test.local`;
+  await page.goto("/auth/sign-in?next=%2Fadd%2Fplace");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send sign-in link" }).click();
+  await expect(page.getByText("Check your email")).toBeVisible();
+  const link = await magicLink(email);
+
+  const other = await browser.newContext({ baseURL: "http://localhost:3000" });
+  const page2 = await other.newPage();
+  await page2.goto(link);
+  await expect(page2).toHaveURL(/\/auth\/welcome\?next=%2Fadd%2Fplace/);
+  await expect(page2.getByLabel("Handle")).toBeVisible();
+  await other.close();
 });

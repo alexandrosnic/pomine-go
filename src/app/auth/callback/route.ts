@@ -6,11 +6,20 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const next = safeNext(url.searchParams.get("next"));
   const code = url.searchParams.get("code");
-  if (!code) return NextResponse.redirect(new URL("/auth/sign-in?error=1", url.origin));
+  const tokenHash = url.searchParams.get("token_hash");
+  const fail = NextResponse.redirect(new URL("/auth/sign-in?error=1", url.origin));
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) return NextResponse.redirect(new URL("/auth/sign-in?error=1", url.origin));
+  if (tokenHash) {
+    const type = url.searchParams.get("type") === "magiclink" ? "magiclink" : "email";
+    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    if (error) return fail;
+  } else if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) return fail;
+  } else {
+    return fail;
+  }
 
   const { data } = await supabase.rpc("my_profile");
   const row = data?.[0] as { handle: string | null; accepted_terms_at: string | null } | undefined;

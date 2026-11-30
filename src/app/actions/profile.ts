@@ -15,17 +15,11 @@ export async function completeProfile(handle: string, acceptedTerms: boolean, is
   if (RESERVED.has(h)) return { ok: false, error: "taken" };
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { ok: false, error: "invalid" };
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .update({ handle: h, accepted_terms_at: new Date().toISOString() })
-    .eq("id", auth.user.id)
-    .select("id");
-  if (error) return { ok: false, error: error.code === "23505" ? "taken" : "invalid" };
-  if (!data?.length) return { ok: false, error: "invalid" };
-  return { ok: true };
+  const { error } = await supabase.rpc("complete_profile", { p_handle: h });
+  if (!error) return { ok: true };
+  if (error.message.includes("already_complete")) return { ok: true };
+  if (error.message.includes("taken")) return { ok: false, error: "taken" };
+  return { ok: false, error: "invalid" };
 }
 
 export async function signOut() {

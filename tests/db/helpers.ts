@@ -45,7 +45,7 @@ export function asUser(handle: string): Promise<SupabaseClient> {
   return signedIn(handle, false);
 }
 
-export function asAdmin(handle = "admin"): Promise<SupabaseClient> {
+export function asAdmin(handle = "site_admin"): Promise<SupabaseClient> {
   return signedIn(handle, true);
 }
 

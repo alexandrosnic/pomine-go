@@ -180,16 +180,6 @@ describe("profiles", () => {
     expect(check.data?.handle).toBe("bob");
   });
 
-  it("user can update their own handle and accepted_terms_at", async () => {
-    const a = await asUser("alice");
-    const r = await a
-      .from("profiles")
-      .update({ handle: "alice2", accepted_terms_at: new Date().toISOString() })
-      .eq("id", await userId(a))
-      .select("handle");
-    expect(r.data).toEqual([{ handle: "alice2" }]);
-  });
-
   it("user cannot make themselves admin or house", async () => {
     const a = await asUser("alice");
     const id = await userId(a);
