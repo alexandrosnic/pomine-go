@@ -9,7 +9,11 @@ export default async function AuthStatus() {
   }
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span data-testid="auth-handle" className="font-medium">{user.handle}</span>
+      {user.handle ? (
+        <Link data-testid="auth-handle" href={`/u/${user.handle}`} className="font-medium underline">{user.handle}</Link>
+      ) : (
+        <span data-testid="auth-handle" className="font-medium">{user.handle}</span>
+      )}
       <form action={signOut}>
         <button type="submit" className="rounded bg-gray-200 px-2 py-1 font-medium">Sign out</button>
       </form>

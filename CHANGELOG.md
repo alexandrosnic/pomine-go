@@ -49,3 +49,9 @@
 - `src/components/Stars.tsx`: `Stars` (five "Rate N stars" buttons with `aria-pressed`, or read-only with a label such as "3.3 out of 5, 4 ratings") and `PieceRating` (quality, count, "rated here", error text; signed-out tap goes to `/auth/sign-in?next=`). Authors see read-only stars. Replaces the old display-only `Stars` in `PlaceCard.tsx`.
 - Walking screen passes its latest fix and refetches pieces after a rating; `/place/[id]` reads the reader's own ratings in one query and calls `router.refresh()`.
 - Added `tests/e2e/rate.spec.ts` (far rating 3.3, 5 to 1 gives 2.7, on-site "rated here", 200 m fix is not on-site, author read-only, signed-out redirect, walking screen).
+
+## Task 10: Profiles and leaderboard (2026-11-30)
+- Migration `0009_profiles.sql`: `profile_summary(handle)` and `profile_pieces(handle, lang)` (security definer, anon and authenticated; no rows for unknown handles and house accounts; non-hidden pieces at non-hidden places only; visits exposed only as a count).
+- `/u/[handle]` (score, pieces, places covered, places visited, the author's pieces with place link and quality; 404 for no profile) and `/leaderboard/[city]` (top 100 from `contributor_scores`, 404 for an unknown city).
+- Header "Leaderboard" link and own-handle link to the profile; `@handle` on the place page and place card links to the profile except for house accounts.
+- Added `tests/db/profiles.test.ts` and `tests/e2e/profile.spec.ts`.

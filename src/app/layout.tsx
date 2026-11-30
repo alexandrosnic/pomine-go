@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import Link from "next/link";
 import LanguagePicker from "@/components/LanguagePicker";
 import AuthStatus from "@/components/AuthStatus";
 import { getLang } from "@/lib/lang.server";
@@ -29,6 +30,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col"><header className="flex items-center justify-end gap-3 p-2">
+          <Link href="/leaderboard/nicosia" className="text-sm underline">Leaderboard</Link>
           <AuthStatus />
           <LanguagePicker />
         </header>

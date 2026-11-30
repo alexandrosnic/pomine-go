@@ -52,7 +52,9 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
               returnTo={`/place/${id}`}
             />
             <p className="whitespace-pre-line">{p.text}</p>
-            <p className="text-sm text-gray-600">@{p.author_handle}</p>
+            <p className="text-sm text-gray-600">
+              {p.is_house ? `@${p.author_handle}` : <Link href={`/u/${p.author_handle}`} className="underline">@{p.author_handle}</Link>}
+            </p>
             <Listen piece={p} />
             {user && (user.handle === p.author_handle || user.isAdmin) && (
               <PieceActions

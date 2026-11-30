@@ -79,7 +79,9 @@ export default function PlaceCard({
             onRated={onRated}
           />
           <p className="line-clamp-3 whitespace-pre-line">{top.text}</p>
-          <p className="text-sm text-gray-600">@{top.author_handle}</p>
+          <p className="text-sm text-gray-600">
+            {top.is_house ? `@${top.author_handle}` : <Link href={`/u/${top.author_handle}`} className="underline">@{top.author_handle}</Link>}
+          </p>
           <div className="space-y-1">
             {queued && <p className="text-sm text-gray-600">Another piece is still playing. This one plays next.</p>}
             <PiecePlayer
