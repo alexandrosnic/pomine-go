@@ -19,3 +19,8 @@
 ## Task 4: Walking screen, read-only (2026-11-30)
 - Added the walking screen: MapLibre map with user dot and place markers (`places_in_bounds` on moveend), nearby list (`places_nearby`, refreshed after 25 m of movement), place card with plain `<audio controls>` or "Audio not ready", and `/place/[id]` listing all pieces; location-off notice hides the list.
 - Added `src/lib/{lang,geo,lang.server,useLang,usePosition,types}.ts`, Supabase `@supabase/ssr` browser/server clients, `LanguagePicker` in the root layout (`lang` cookie), unit tests and `tests/e2e/walk.spec.ts`.
+
+## Task 5: Sign-in and profile handle (2026-11-30)
+- Email magic-link sign-in (`/auth/sign-in`, `/auth/callback`), first-run `/auth/welcome` (handle, 16+ and terms checkboxes), `completeProfile` and `signOut` server actions, `getUser`/`requireUser` in `src/lib/auth.ts`, `safeNext` open-redirect guard, `src/proxy.ts` session refresh, header sign-in/sign-out, placeholder `/add/place`.
+- Added `my_profile()` to `0002_functions.sql` and `0003_handle_rules.sql` (handle format check). Local auth config: allow-listed `localhost:3000` redirects, raised email rate limit. Playwright now runs with one worker (specs share the database).
+- Added `tests/db/profile.test.ts`, `tests/unit/{safe-next,complete-profile}.test.ts`, `tests/e2e/auth.spec.ts`.

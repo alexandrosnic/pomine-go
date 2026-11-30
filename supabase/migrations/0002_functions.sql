@@ -172,6 +172,15 @@ begin
 end;
 $$;
 
+create function public.my_profile()
+returns table (id uuid, handle text, is_admin boolean, accepted_terms_at timestamptz)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id, p.handle, p.is_admin, p.accepted_terms_at
+  from public.profiles p
+  where p.id = auth.uid();
+$$;
+
 -- Privileges -------------------------------------------------------------
 
 revoke all on function public.places_nearby(float8, float8, int) from public, anon, authenticated;
@@ -187,3 +196,5 @@ grant execute on function public.pieces_for_place(uuid, text) to anon, authentic
 grant execute on function public.contributor_scores(text) to anon, authenticated;
 grant execute on function public.rate_piece(uuid, int, float8, float8, float8) to authenticated;
 grant execute on function public.record_visit(uuid, float8, float8, float8) to authenticated;
+revoke all on function public.my_profile() from public, anon, authenticated;
+grant execute on function public.my_profile() to authenticated;
