@@ -29,3 +29,8 @@
 ## Task 6: Translation and audio pipeline (2026-11-30)
 - Added `src/lib/generation/` (`types`, `google`, `fake`, `renditions`, `deps`): `generateRenditions` produces el/en/tr text and MP3 audio per piece, each language independent (translation failure saves nothing for that language; speech failure saves text only). `getGenerationDeps()` (in `deps.ts`, with the Supabase-backed store) picks `google` or `fake` from `GENERATION_PROVIDER` (unset: fake outside production, error in production).
 - Added `src/lib/supabase/admin.ts` (service-role client, `server-only`), the `server-only` dependency, `tests/unit/renditions.test.ts` and `scripts/try-generation.ts` (Step 5; not run, no key).
+
+## Task 7: Adding places and pieces (2026-11-30)
+- Added `0005_pieces.sql`: `create_piece` / `update_piece` (author, 80-1200 trimmed characters, 10 per rolling 24 hours, `rate_limited`), `places_within`, check constraints on `places.radius_m` (20-500) and `pieces.original_lang`, and a before-insert rule that gives client-inserted places the default radius.
+- Added `/add/piece/[placeId]` (post, or edit with `?edit=`) and `/add/place` (pin under a fixed crosshair, "Is it one of these?" within 30 m), server actions `postPiece`, `editPiece`, `deletePiece`, `retryRenditions`, `saveOwnRecording`, `createPlace`, `validatePieceText` / `validatePlaceName`, optional `DictateButton` and `Recorder` (render nothing without the browser API), and Edit / Delete / Try again on `/place/[id]`. The walking screen links to "Add a place".
+- Server actions body limit raised to 6 MB for recordings. `signIn`/`magicLink` moved to `tests/e2e/helpers.ts`; added `tests/unit/validate.test.ts`, `tests/db/pieces.test.ts`, `tests/e2e/add.spec.ts`.

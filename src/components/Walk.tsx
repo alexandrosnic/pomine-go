@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { distanceM, type LatLng } from "@/lib/geo";
 import { pickName } from "@/lib/lang";
@@ -125,6 +126,9 @@ export default function Walk() {
             ))}
           </ul>
         )}
+        <Link href="/add/place" className="block text-sm underline">
+          Add a place
+        </Link>
         {active && <PlaceCard place={active} pieces={pieces} lang={lang} status={status} onRetry={retryPieces} />}
       </div>
     </div>

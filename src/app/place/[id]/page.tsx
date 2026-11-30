@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PieceActions from "@/components/PieceActions";
 import { Listen, Stars } from "@/components/PlaceCard";
+import { getUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang.server";
 import { pickName } from "@/lib/lang";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +11,7 @@ import type { Piece } from "@/lib/types";
 export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
   const { id } = await params;
   const lang = await getLang();
+  const user = await getUser();
   const supabase = await createClient();
   const { data: place } = await supabase
     .from("places")
@@ -33,6 +36,14 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
             <p className="whitespace-pre-line">{p.text}</p>
             <p className="text-sm text-gray-600">@{p.author_handle}</p>
             <Listen piece={p} />
+            {user && (user.handle === p.author_handle || user.isAdmin) && (
+              <PieceActions
+                pieceId={p.id}
+                placeId={id}
+                isAuthor={user.handle === p.author_handle}
+                audioMissing={!p.audio_path}
+              />
+            )}
           </li>
         ))}
       </ul>
