@@ -15,3 +15,7 @@
 ## Task 3: Nearby, ranking and scoring functions (2026-11-30)
 - Added `supabase/migrations/0002_functions.sql`: `places_nearby`, `places_in_bounds`, `pieces_for_place`, `contributor_scores`, `rate_piece`, `record_visit` and the `piece_stats` view. Read functions are security definer and filter hidden places and pieces themselves; execute is revoked from public, anon and authenticated and granted explicitly (`rate_piece`, `record_visit` to authenticated only).
 - Added `tests/db/nearby.test.ts` and `tests/db/ranking.test.ts`.
+
+## Task 4: Walking screen, read-only (2026-11-30)
+- Added the walking screen: MapLibre map with user dot and place markers (`places_in_bounds` on moveend), nearby list (`places_nearby`, refreshed after 25 m of movement), place card with plain `<audio controls>` or "Audio not ready", and `/place/[id]` listing all pieces; location-off notice hides the list.
+- Added `src/lib/{lang,geo,lang.server,useLang,usePosition,types}.ts`, Supabase `@supabase/ssr` browser/server clients, `LanguagePicker` in the root layout (`lang` cookie), unit tests and `tests/e2e/walk.spec.ts`.
