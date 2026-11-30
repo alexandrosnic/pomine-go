@@ -68,6 +68,7 @@ export default function PlaceCard({
       ) : top ? (
         <>
           <PieceRating
+            key={top.id}
             pieceId={top.id}
             quality={top.quality}
             ratingCount={top.rating_count}

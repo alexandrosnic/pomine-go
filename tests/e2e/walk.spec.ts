@@ -62,7 +62,7 @@ test.describe("location granted", () => {
   test("switching to Turkish shows the Turkish name", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("nearby-item").first()).toContainText("Gate Alpha");
-    await page.getByRole("button", { name: "TR" }).click();
+    await page.getByRole("button", { name: "TR", exact: true }).click();
     await expect(page.getByTestId("nearby-item").first()).toContainText("Kapı Alfa");
     await expect(page.getByTestId("place-card")).toContainText("Kapı Alfa");
   });

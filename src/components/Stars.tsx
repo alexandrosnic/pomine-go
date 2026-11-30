@@ -98,7 +98,7 @@ export function PieceRating({
   }
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" data-fix-accuracy={fix ? fix.accuracyM : undefined}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Stars value={own?.stars ?? 0} onRate={rate} disabled={saving} />
         <span className="text-amber-600">{text}</span>

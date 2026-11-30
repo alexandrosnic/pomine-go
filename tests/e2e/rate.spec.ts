@@ -81,6 +81,7 @@ test.describe("from far away", () => {
   test("a reader rates a piece 5 and the displayed quality becomes 3.3 without a rated-here mark", async ({ page }) => {
     await signInAs(page, `/place/${placeId}`);
     const box = piece(page, "Far rating story.");
+    await expect(box.locator("[data-fix-accuracy='10']")).toBeVisible();
     await expect(box).toContainText("3.0 (0)");
     await rate(box, 5).click();
     await expect(box).toContainText("3.3 (1)");
@@ -91,6 +92,7 @@ test.describe("from far away", () => {
   test("changing a rating from 5 to 1 changes the displayed quality from 3.3 to 2.7", async ({ page }) => {
     await signInAs(page, `/place/${placeId}`);
     const box = piece(page, "Changing rating story.");
+    await expect(box.locator("[data-fix-accuracy='10']")).toBeVisible();
     await rate(box, 5).click();
     await expect(box).toContainText("3.3 (1)");
     await rate(box, 1).click();
@@ -126,6 +128,7 @@ test.describe("at the place", () => {
   test("an on-site rating shows rated here, and the same reader with a 200 m fix does not", async ({ page, context }) => {
     await signInAs(page, `/place/${placeId}`);
     const box = piece(page, "Onsite rating story.");
+    await expect(box.locator("[data-fix-accuracy='10']")).toBeVisible(); // the fix has arrived
     await rate(box, 5).click();
     await expect(box).toContainText("3.6 (1)");
     await expect(box.getByText("rated here")).toBeVisible();
@@ -133,6 +136,7 @@ test.describe("at the place", () => {
     await context.setGeolocation(geo(north(P, 20), P.lng, 200));
     await page.reload();
     const again = piece(page, "Onsite rating story.");
+    await expect(again.locator("[data-fix-accuracy='200']")).toBeVisible(); // the 200 m fix is what gets sent
     await expect(again.getByText("rated here")).toBeVisible(); // the stored rating is still on-site
     await rate(again, 5).click();
     await expect(again).toContainText("3.3 (1)");
@@ -145,6 +149,7 @@ test.describe("at the place", () => {
     const card = page.getByTestId("place-card");
     await expect(card).toContainText("Walking rating story.");
     await expect(card).toContainText("3.0 (0)");
+    await expect(card.locator("[data-fix-accuracy='10']")).toBeVisible();
     await rate(card, 5).click();
     await expect(card).toContainText("3.6 (1)");
     await expect(card.getByText("rated here")).toBeVisible();
