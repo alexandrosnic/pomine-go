@@ -4,15 +4,7 @@ import { audioUrl } from "@/lib/audio";
 import { pickName, type Lang } from "@/lib/lang";
 import type { Piece, Place } from "@/lib/types";
 import PiecePlayer from "./PiecePlayer";
-
-export function Stars({ piece }: { piece: Piece }) {
-  return (
-    <span className="text-sm text-amber-600">
-      {"★ "}
-      {Number(piece.quality).toFixed(1)} ({piece.rating_count})
-    </span>
-  );
-}
+import { PieceRating } from "./Stars";
 
 export function Listen({ piece }: { piece: Piece }) {
   return (
@@ -33,6 +25,10 @@ export default function PlaceCard({
   queued = false,
   tapToListen = false,
   onTap,
+  userHandle = null,
+  fix = null,
+  ownRatings = {},
+  onRated,
 }: {
   place: Place;
   pieces: Piece[];
@@ -46,6 +42,10 @@ export default function PlaceCard({
   queued?: boolean;
   tapToListen?: boolean;
   onTap?: () => void;
+  userHandle?: string | null;
+  fix?: { lat: number; lng: number; accuracyM: number } | null;
+  ownRatings?: Record<string, { stars: number; on_site: boolean }>;
+  onRated?: () => void;
 }) {
   const top = pieces[0];
   const name = pickName(place.names, lang);
@@ -67,7 +67,16 @@ export default function PlaceCard({
         </button>
       ) : top ? (
         <>
-          <Stars piece={top} />
+          <PieceRating
+            pieceId={top.id}
+            quality={top.quality}
+            ratingCount={top.rating_count}
+            own={ownRatings[top.id]}
+            isAuthor={!!userHandle && userHandle === top.author_handle}
+            returnTo="/"
+            fix={fix}
+            onRated={onRated}
+          />
           <p className="line-clamp-3 whitespace-pre-line">{top.text}</p>
           <p className="text-sm text-gray-600">@{top.author_handle}</p>
           <div className="space-y-1">

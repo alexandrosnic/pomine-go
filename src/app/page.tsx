@@ -5,7 +5,7 @@ export default async function Home() {
   const user = await getUser();
   return (
     <main>
-      <Walk signedIn={!!user} />
+      <Walk signedIn={!!user} userHandle={user?.handle ?? null} />
     </main>
   );
 }

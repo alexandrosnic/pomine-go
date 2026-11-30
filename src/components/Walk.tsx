@@ -22,7 +22,7 @@ const Map = dynamic(() => import("./Map"), {
 const DEFAULT_CENTER: LatLng = { lat: 35.174, lng: 33.364 };
 const MOVE_REFRESH_M = 25;
 
-export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
+export default function Walk({ signedIn = false, userHandle = null }: { signedIn?: boolean; userHandle?: string | null }) {
   const [lang] = useLang();
   const pos = usePosition();
   const [supabase] = useState(() => createClient());
@@ -32,8 +32,14 @@ export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
   const [manual, setManual] = useState<{ place: Place; n: number } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [walkMode, setWalkMode] = useWalkToggle();
-  const [fetched, setFetched] = useState<{ key: string; pieces: Piece[]; failed: boolean } | null>(null);
+  const [fetched, setFetched] = useState<{
+    key: string;
+    pieces: Piece[];
+    failed: boolean;
+    own: Record<string, { stars: number; on_site: boolean }>;
+  } | null>(null);
   const [retry, setRetry] = useState(0);
+  const [rated, setRated] = useState(0);
   const lastQuery = useRef<LatLng | null>(null);
   const nearbySeq = useRef(0);
   const boundsSeq = useRef(0);
@@ -87,14 +93,24 @@ export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
   useEffect(() => {
     if (!activeId) return;
     let stale = false;
-    supabase.rpc("pieces_for_place", { p_place_id: activeId, p_lang: lang }).then(({ data, error }) => {
+    supabase.rpc("pieces_for_place", { p_place_id: activeId, p_lang: lang }).then(async ({ data, error }) => {
+      const list = error || !data ? [] : (data as Piece[]);
+      // the reader's own ratings of these pieces (row level security allows only their own rows)
+      const own: Record<string, { stars: number; on_site: boolean }> = {};
+      if (signedIn && list.length) {
+        const { data: mine } = await supabase
+          .from("ratings")
+          .select("piece_id, stars, on_site")
+          .in("piece_id", list.map((p) => p.id));
+        (mine ?? []).forEach((r) => (own[r.piece_id as string] = { stars: r.stars as number, on_site: r.on_site as boolean }));
+      }
       if (stale) return;
-      setFetched({ key: `${activeId}:${lang}`, pieces: error || !data ? [] : (data as Piece[]), failed: !!error || !data });
+      setFetched({ key: `${activeId}:${lang}`, pieces: list, failed: !!error || !data, own });
     });
     return () => {
       stale = true;
     };
-  }, [activeId, lang, supabase, retry]);
+  }, [activeId, lang, supabase, retry, rated, signedIn]);
 
   const current = fetched && fetched.key === `${activeId}:${lang}` ? fetched : null;
   const pieces = current?.pieces ?? [];
@@ -185,6 +201,10 @@ export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
             queued={walkAudio.queued}
             tapToListen={walkAudio.tapToListen}
             onTap={walkAudio.tap}
+            userHandle={userHandle}
+            fix={surfFix}
+            ownRatings={current?.own}
+            onRated={() => setRated((n) => n + 1)}
           />
         )}
       </div>

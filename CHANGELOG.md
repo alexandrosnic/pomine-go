@@ -43,3 +43,9 @@
 - Added `tests/unit/{surfacing,mark-visited}.test.ts`, `tests/db/visits.test.ts`, `tests/e2e/listen.spec.ts` (silent WAV uploaded to the `audio` bucket) and map/position cases in `tests/e2e/walk.spec.ts`.
 - Task 8 fix round 1: the walking screen now owns one always-mounted `<audio>`; `PiecePlayer` (with `shared`) and `PlaceCard` drive it by changing its src, so the walk-mode unlock holds for every later place and a playing piece is never cut off by a card change. Turning walk mode on inside a surfaced place plays its piece. On `/place/[id]` starting one player pauses the others.
 - Task 8 fix round 2: a "now playing" bar (`NowPlaying.tsx`) on the walking screen names the piece loaded in the shared audio element and pauses/resumes it whichever card is open; a card's player picks up an already-playing piece on mount.
+
+## Task 9: Rating pieces (2026-11-30)
+- Server action `ratePiece` (`src/app/actions/ratings.ts`): validates stars (integer 1 to 5) and fix numbers, calls `rate_piece` as the signed-in user; signed-out returns `signed_out` (no redirect), own piece `own_piece`, anything else `failed`. The database decides `on_site`.
+- `src/components/Stars.tsx`: `Stars` (five "Rate N stars" buttons with `aria-pressed`, or read-only with a label such as "3.3 out of 5, 4 ratings") and `PieceRating` (quality, count, "rated here", error text; signed-out tap goes to `/auth/sign-in?next=`). Authors see read-only stars. Replaces the old display-only `Stars` in `PlaceCard.tsx`.
+- Walking screen passes its latest fix and refetches pieces after a rating; `/place/[id]` reads the reader's own ratings in one query and calls `router.refresh()`.
+- Added `tests/e2e/rate.spec.ts` (far rating 3.3, 5 to 1 gives 2.7, on-site "rated here", 200 m fix is not on-site, author read-only, signed-out redirect, walking screen).

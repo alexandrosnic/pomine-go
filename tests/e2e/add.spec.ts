@@ -157,7 +157,7 @@ test("editing a rated piece keeps its stars", async ({ page }) => {
 
   await page.goto(`/place/${placeA}`);
   const mine = () => page.getByTestId("piece").filter({ hasText: `@${handle}` });
-  await expect(mine()).toContainText("★ 3.3 (1)");
+  await expect(mine()).toContainText("3.3 (1)");
 
   await mine().getByRole("link", { name: "Edit" }).click();
   await expect(page.getByLabel("Your piece")).toHaveValue(original);
@@ -168,7 +168,7 @@ test("editing a rated piece keeps its stars", async ({ page }) => {
 
   await page.goto(`/place/${placeA}`);
   await expect(mine()).toContainText(edited);
-  await expect(mine()).toContainText("★ 3.3 (1)");
+  await expect(mine()).toContainText("3.3 (1)");
 });
 
 test("deleting a piece removes it and its audio", async ({ page }) => {

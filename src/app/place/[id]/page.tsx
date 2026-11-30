@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PieceActions from "@/components/PieceActions";
-import { Listen, Stars } from "@/components/PlaceCard";
+import { Listen } from "@/components/PlaceCard";
+import { PieceRatingHere } from "@/components/Stars";
 import { getUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang.server";
 import { pickName } from "@/lib/lang";
@@ -22,6 +23,16 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
   if (!place) notFound();
   const { data, error } = await supabase.rpc("pieces_for_place", { p_place_id: id, p_lang: lang });
   const pieces = (data ?? []) as Piece[];
+  // the signed-in reader's own ratings of the listed pieces, in one query
+  const own = new Map<string, { stars: number; on_site: boolean }>();
+  if (user && pieces.length) {
+    const { data: mine } = await supabase
+      .from("ratings")
+      .select("piece_id, stars, on_site")
+      .eq("user_id", user.id)
+      .in("piece_id", pieces.map((p) => p.id));
+    (mine ?? []).forEach((r) => own.set(r.piece_id as string, { stars: r.stars as number, on_site: r.on_site as boolean }));
+  }
   return (
     <main className="p-3 space-y-3">
       <Link href="/" className="text-sm underline">
@@ -32,7 +43,14 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
       <ul className="space-y-4">
         {pieces.map((p) => (
           <li key={p.id} data-testid="piece" className="space-y-1">
-            <Stars piece={p} />
+            <PieceRatingHere
+              pieceId={p.id}
+              quality={p.quality}
+              ratingCount={p.rating_count}
+              own={own.get(p.id)}
+              isAuthor={!!user && user.handle === p.author_handle}
+              returnTo={`/place/${id}`}
+            />
             <p className="whitespace-pre-line">{p.text}</p>
             <p className="text-sm text-gray-600">@{p.author_handle}</p>
             <Listen piece={p} />
