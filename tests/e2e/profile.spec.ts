@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { asService, resetDb } from "../db/helpers";
+import { signInWithHandle } from "./helpers";
 
 try {
   process.loadEnvFile(".env.local");
@@ -11,8 +12,13 @@ const run = Date.now().toString(36);
 const NICOSIA = { lat: 35.174, lng: 33.364 };
 const LIMASSOL = { lat: 34.68, lng: 33.04 }; // far outside the Nicosia boundary
 const svc = asService();
+const GUIDE_ID = "00000000-0000-0000-0000-00000000a11d";
+const CARD_SPOT = { lat: 35.2, lng: 33.4 }; // a place of its own, only a user's piece, for the walking card
+const MIXED_SPOT = { lat: 35.15, lng: 33.33 }; // a user's piece and a guide piece, for the place page
+let mixedPlace = "";
+let cardPlace = "";
 
-const handles = { rater: `pf_r_${run}`, one: `pf_one_${run}`, none: `pf_no_${run}`, both: `pf_bo_${run}` };
+const handles = { rater: `pf_r_${run}`, one: `pf_one_${run}`, none: `pf_no_${run}`, both: `pf_bo_${run}`, nav: `pf_nv_${run}` };
 
 async function makeUser(handle: string): Promise<string> {
   const created = await svc.auth.admin.createUser({ email: `${handle}@test.local`, password: "test-password-123", email_confirm: true });
@@ -55,12 +61,18 @@ test.beforeAll(async () => {
   const one = await makeUser(handles.one);
   const none = await makeUser(handles.none);
   const both = await makeUser(handles.both);
+  const nav = await makeUser(handles.nav);
   const square = await makePlace("Profile Square", NICOSIA);
   const beach = await makePlace("Profile Beach", LIMASSOL);
   await rate(await makePiece(square, one, "The one rated story."), rater);
   await makePiece(square, none, "The unrated story.");
   await rate(await makePiece(square, both, "Nicosia story of both."), rater, 3); // quality 3.0 adds nothing
   await rate(await makePiece(beach, both, "Limassol story of both."), rater);
+  mixedPlace = await makePlace("Mixed Corner", MIXED_SPOT);
+  await makePiece(mixedPlace, nav, "A user story at the mixed corner.");
+  await makePiece(mixedPlace, GUIDE_ID, "A guide story at the mixed corner.");
+  cardPlace = await makePlace("Card Corner", CARD_SPOT);
+  await makePiece(cardPlace, nav, "A user story on the card.");
 });
 
 test("a profile shows score 33, 1 piece, its place link and quality after one remote 5-star rating", async ({ page }) => {
@@ -112,4 +124,44 @@ test("the header links to the leaderboard", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Leaderboard", exact: true }).click();
   await expect(page).toHaveURL(/\/leaderboard\/nicosia$/);
+});
+
+test("on a place page a user's @handle links to their profile and the house @guide is plain text", async ({ page }) => {
+  await page.goto(`/place/${mixedPlace}`);
+  const user = page.getByTestId("piece").filter({ hasText: "A user story at the mixed corner." });
+  await expect(user.getByRole("link", { name: `@${handles.nav}`, exact: true })).toHaveAttribute("href", `/u/${handles.nav}`);
+  const guide = page.getByTestId("piece").filter({ hasText: "A guide story at the mixed corner." });
+  await expect(guide.getByText("@guide", { exact: true })).toBeVisible();
+  await expect(guide.getByRole("link", { name: "@guide" })).toHaveCount(0);
+});
+
+test.describe("on the walking screen", () => {
+  test.use({ geolocation: { latitude: CARD_SPOT.lat, longitude: CARD_SPOT.lng, accuracy: 10 }, permissions: ["geolocation"] });
+
+  test("the place card links the author's @handle to their profile", async ({ page }) => {
+    await page.goto("/");
+    const card = page.getByTestId("place-card");
+    await expect(card).toContainText("A user story on the card.");
+    await expect(card.getByRole("link", { name: `@${handles.nav}`, exact: true })).toHaveAttribute("href", `/u/${handles.nav}`);
+  });
+});
+
+test.describe("on the walking screen at a house piece", () => {
+  test.use({ geolocation: { latitude: MIXED_SPOT.lat, longitude: MIXED_SPOT.lng, accuracy: 10 }, permissions: ["geolocation"] });
+
+  test("the place card shows the house @guide as plain text", async ({ page }) => {
+    await page.goto("/");
+    const card = page.getByTestId("place-card");
+    await expect(card).toContainText("A guide story at the mixed corner.");
+    await expect(card.getByText("@guide", { exact: true })).toBeVisible();
+    await expect(card.getByRole("link", { name: "@guide" })).toHaveCount(0);
+  });
+});
+
+test("the signed-in header handle links to the user's own profile", async ({ page }) => {
+  const handle = `pf_in_${run}`;
+  await signInWithHandle(page, `${handle}@test.local`, handle, "/");
+  await expect(page.getByTestId("auth-handle")).toHaveAttribute("href", `/u/${handle}`);
+  await page.getByTestId("auth-handle").click();
+  await expect(page.getByRole("heading", { name: `@${handle}` })).toBeVisible();
 });

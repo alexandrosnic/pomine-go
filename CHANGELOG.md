@@ -55,3 +55,4 @@
 - `/u/[handle]` (score, pieces, places covered, places visited, the author's pieces with place link and quality; 404 for no profile) and `/leaderboard/[city]` (top 100 from `contributor_scores`, 404 for an unknown city).
 - Header "Leaderboard" link and own-handle link to the profile; `@handle` on the place page and place card links to the profile except for house accounts.
 - Added `tests/db/profiles.test.ts` and `tests/e2e/profile.spec.ts`.
+- Task 10 fix round 1: migration `0010_hidden_places.sql` makes a hidden place hide its pieces everywhere (`piece_stats`, `contributor_scores` now with `limit 100`, `rate_piece`, `claim_retry` for non-admins, `pieces` select policy and so renditions); added db and e2e tests for it and for the profile links in the header, place page and place card.

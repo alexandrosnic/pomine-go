@@ -13,7 +13,7 @@ export default async function LeaderboardPage({ params }: PageProps<"/leaderboar
   const { data: c } = await supabase.from("cities").select("slug, name").eq("slug", city).maybeSingle();
   if (!c) notFound();
   const { data, error } = await supabase.rpc("contributor_scores", { p_city_slug: c.slug });
-  const rows = ((data ?? []) as Row[]).slice(0, 100);
+  const rows = (data ?? []) as Row[];
   return (
     <main className="p-3 space-y-3">
       <h1 className="text-xl font-semibold">Top contributors in {pickName(c.name as Record<string, string>, lang)}</h1>
