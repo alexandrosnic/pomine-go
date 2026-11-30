@@ -130,3 +130,58 @@ test("place page lists all pieces in display order", async ({ page }) => {
   await expect(pieces.nth(0)).toContainText("Alpha top piece from the guide.");
   await expect(pieces.nth(1)).toContainText("Alpha second piece from Alice.");
 });
+
+test.describe("map position handling", () => {
+  test.use({ geolocation: USER, permissions: ["geolocation"] });
+
+  const dot = (page: import("@playwright/test").Page) => page.getByLabel("Your position");
+
+  async function panAway(page: import("@playwright/test").Page) {
+    const box = (await page.locator(".maplibregl-canvas").boundingBox())!;
+    const x = box.x + box.width / 2;
+    await page.mouse.move(x, box.y + box.height - 30);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + 20, { steps: 10 });
+    await page.mouse.up();
+  }
+
+  test("the map keeps its place after a new fix and Recentre brings the user back", async ({ page, context }) => {
+    await page.goto("/");
+    await expect(dot(page)).toBeInViewport();
+    await panAway(page);
+    await expect(dot(page)).not.toBeInViewport();
+    await context.setGeolocation({ latitude: USER.latitude + 0.00005, longitude: USER.longitude });
+    await page.waitForTimeout(1000);
+    await expect(dot(page)).not.toBeInViewport();
+    await page.getByRole("button", { name: "Recentre" }).click();
+    await expect(dot(page)).toBeInViewport();
+    const canvas = (await page.locator(".maplibregl-canvas").boundingBox())!;
+    await expect
+      .poll(async () => {
+        const d = (await dot(page).boundingBox())!;
+        return Math.abs(d.y + d.height / 2 - (canvas.y + canvas.height / 2));
+      })
+      .toBeLessThan(6);
+  });
+
+  test("a transient position error keeps the last fix; only a refusal shows the notice", async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __geoFail: (code: number) => void };
+      let onError: ((e: unknown) => void) | undefined;
+      navigator.geolocation.watchPosition = (ok, err) => {
+        onError = err as (e: unknown) => void;
+        ok({ coords: { latitude: 35.174, longitude: 33.364, accuracy: 5 } } as GeolocationPosition);
+        return 1;
+      };
+      w.__geoFail = (code) => onError?.({ code, message: "x" });
+    });
+    await page.goto("/");
+    await expect(page.getByTestId("nearby-item").first()).toContainText("Gate Alpha");
+    await page.evaluate(() => (window as unknown as { __geoFail: (c: number) => void }).__geoFail(2));
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("nearby-item").first()).toContainText("Gate Alpha");
+    await expect(page.getByText("Location is off. Tap a place on the map.")).toBeHidden();
+    await page.evaluate(() => (window as unknown as { __geoFail: (c: number) => void }).__geoFail(1));
+    await expect(page.getByText("Location is off. Tap a place on the map.")).toBeVisible();
+  });
+});

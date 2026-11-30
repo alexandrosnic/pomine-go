@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { distanceM, type LatLng } from "@/lib/geo";
 import { pickName } from "@/lib/lang";
+import { audioUrl } from "@/lib/audio";
 import { createClient } from "@/lib/supabase/client";
 import type { NearbyPlace, Piece, Place } from "@/lib/types";
 import { useLang } from "@/lib/useLang";
 import { usePosition } from "@/lib/usePosition";
+import { unlockAudio, useSurfacing, useWalkAudio, useWalkToggle, type Fix } from "@/lib/useWalkMode";
 import type { Bounds } from "./Map";
 import PlaceCard from "./PlaceCard";
 
@@ -19,13 +21,16 @@ const Map = dynamic(() => import("./Map"), {
 const DEFAULT_CENTER: LatLng = { lat: 35.174, lng: 33.364 };
 const MOVE_REFRESH_M = 25;
 
-export default function Walk() {
+export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
   const [lang] = useLang();
   const pos = usePosition();
   const [supabase] = useState(() => createClient());
   const [nearby, setNearby] = useState<NearbyPlace[]>([]);
   const [markers, setMarkers] = useState<Place[]>([]);
-  const [selected, setSelected] = useState<Place | null>(null);
+  // a tapped place stays open until the next place is surfaced (n changes)
+  const [manual, setManual] = useState<{ place: Place; n: number } | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [walkMode, setWalkMode] = useWalkToggle();
   const [fetched, setFetched] = useState<{ key: string; pieces: Piece[]; failed: boolean } | null>(null);
   const [retry, setRetry] = useState(0);
   const lastQuery = useRef<LatLng | null>(null);
@@ -35,6 +40,10 @@ export default function Walk() {
   const fix = useMemo<LatLng | null>(
     () => (pos.status === "ok" && pos.lat !== undefined && pos.lng !== undefined ? { lat: pos.lat, lng: pos.lng } : null),
     [pos.status, pos.lat, pos.lng],
+  );
+  const surfFix = useMemo<Fix | null>(
+    () => (fix && pos.accuracyM !== undefined ? { ...fix, accuracyM: pos.accuracyM } : null),
+    [fix, pos.accuracyM],
   );
   const locationOff = pos.status === "denied" || pos.status === "unavailable";
 
@@ -62,7 +71,16 @@ export default function Walk() {
     [supabase],
   );
 
-  const active: Place | null = selected ?? (locationOff ? null : nearby[0] ?? null);
+  const mapPlaces = useMemo(() => {
+    const byId = new globalThis.Map<string, Place>();
+    [...markers, ...nearby].forEach((p) => byId.set(p.id, p));
+    return [...byId.values()];
+  }, [markers, nearby]);
+
+  const surfacing = useSurfacing({ fix: surfFix, nearby, known: mapPlaces, signedIn, walkMode, supabase });
+  const surfaced = nearby.find((p) => p.id === surfacing.surfacedId) ?? null;
+  const selected = manual && manual.n === surfacing.surfaceN ? manual.place : null;
+  const active: Place | null = selected ?? surfaced ?? (locationOff ? null : nearby[0] ?? null);
   const activeId = active?.id ?? null;
 
   useEffect(() => {
@@ -80,14 +98,22 @@ export default function Walk() {
   const current = fetched && fetched.key === `${activeId}:${lang}` ? fetched : null;
   const pieces = current?.pieces ?? [];
   const status = !current ? "loading" : current.failed ? "error" : "ok";
-  const mapPlaces = useMemo(() => {
-    const byId = new globalThis.Map<string, Place>();
-    [...markers, ...nearby].forEach((p) => byId.set(p.id, p));
-    return [...byId.values()];
-  }, [markers, nearby]);
+  const choose = (p: Place) => setManual({ place: p, n: surfacing.surfaceN });
   const select = (id: string) => {
     const p = mapPlaces.find((x) => x.id === id);
-    if (p) setSelected(p);
+    if (p) choose(p);
+  };
+  const topPath = status === "ok" ? pieces[0]?.audio_path : null;
+  const walkAudio = useWalkAudio({
+    audioRef,
+    activeId,
+    pendingId: surfacing.pendingId,
+    clearPending: surfacing.clearPending,
+    topSrc: topPath ? audioUrl(topPath) : null,
+  });
+  const toggleWalkMode = () => {
+    setWalkMode(!walkMode);
+    if (!walkMode) unlockAudio(audioRef.current);
   };
   const retryPieces = () => {
     setFetched(null);
@@ -105,6 +131,14 @@ export default function Walk() {
         onBounds={onBounds}
       />
       <div className="px-3 space-y-3 pb-6">
+        <button
+          type="button"
+          aria-pressed={walkMode}
+          onClick={toggleWalkMode}
+          className={`rounded px-3 py-1 text-sm font-medium ${walkMode ? "bg-blue-600 text-white" : "bg-gray-200"}`}
+        >
+          Walk mode
+        </button>
         {locationOff ? (
           <p role="status" className="rounded bg-amber-100 p-2 text-sm">
             Location is off. Tap a place on the map.
@@ -116,7 +150,7 @@ export default function Walk() {
                 <button
                   type="button"
                   data-testid="nearby-item"
-                  onClick={() => setSelected(p)}
+                  onClick={() => choose(p)}
                   className="flex w-full justify-between py-2 text-left"
                 >
                   <span>{pickName(p.names, lang)}</span>
@@ -129,7 +163,21 @@ export default function Walk() {
         <Link href="/add/place" className="block text-sm underline">
           Add a place
         </Link>
-        {active && <PlaceCard place={active} pieces={pieces} lang={lang} status={status} onRetry={retryPieces} />}
+        {active && (
+          <PlaceCard
+            place={active}
+            pieces={pieces}
+            lang={lang}
+            status={status}
+            onRetry={retryPieces}
+            visited={surfacing.visited.has(active.id)}
+            audioRef={audioRef}
+            held={walkAudio.held}
+            onPlayingChange={walkAudio.onPlayingChange}
+            tapToListen={walkAudio.tapToListen}
+            onTap={walkAudio.tap}
+          />
+        )}
       </div>
     </div>
   );

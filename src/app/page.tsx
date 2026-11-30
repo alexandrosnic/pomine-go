@@ -1,9 +1,11 @@
 import Walk from "@/components/Walk";
+import { getUser } from "@/lib/auth";
 
-export default function Home() {
+export default async function Home() {
+  const user = await getUser();
   return (
     <main>
-      <Walk />
+      <Walk signedIn={!!user} />
     </main>
   );
 }

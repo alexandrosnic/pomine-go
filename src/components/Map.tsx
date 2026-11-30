@@ -31,6 +31,7 @@ export default function Map({ center, user, places, lang, onSelect, onBounds }: 
     cb.current = { onSelect, onBounds };
   });
   const initialCenter = useRef(center);
+  const centredOnFix = useRef(false);
 
   useEffect(() => {
     const m = new maplibregl.Map({
@@ -53,11 +54,6 @@ export default function Map({ center, user, places, lang, onSelect, onBounds }: 
     };
   }, []);
 
-  // recentre when the first fix arrives (or the centre otherwise changes)
-  useEffect(() => {
-    map.current?.jumpTo({ center: [center.lng, center.lat] });
-  }, [center.lat, center.lng]);
-
   useEffect(() => {
     const m = map.current;
     if (!m) return;
@@ -68,6 +64,11 @@ export default function Map({ center, user, places, lang, onSelect, onBounds }: 
       dot.setAttribute("aria-label", "Your position");
       dot.className = "h-4 w-4 rounded-full border-2 border-white bg-blue-600 shadow";
       userMarker.current = new maplibregl.Marker({ element: dot }).setLngLat([user.lng, user.lat]).addTo(m);
+      // centre on the first fix only; after that the user pans freely and uses Recentre
+      if (!centredOnFix.current) {
+        centredOnFix.current = true;
+        m.jumpTo({ center: [user.lng, user.lat] });
+      }
     }
   }, [user]);
 
@@ -85,5 +86,18 @@ export default function Map({ center, user, places, lang, onSelect, onBounds }: 
     });
   }, [places, lang]);
 
-  return <div ref={el} className="h-72 w-full" />;
+  return (
+    <div className="relative h-72 w-full">
+      <div ref={el} className="h-full w-full" />
+      {user && (
+        <button
+          type="button"
+          onClick={() => map.current?.easeTo({ center: [user.lng, user.lat] })}
+          className="absolute bottom-2 right-2 z-10 rounded bg-white px-2 py-1 text-sm font-medium shadow"
+        >
+          Recentre
+        </button>
+      )}
+    </div>
+  );
 }

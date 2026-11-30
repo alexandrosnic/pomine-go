@@ -19,7 +19,8 @@ export function usePosition(): Position {
     const id = navigator.geolocation.watchPosition(
       (p) =>
         setPos({ status: "ok", lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: p.coords.accuracy }),
-      (e) => setPos({ status: e.code === 1 ? "denied" : "unavailable" }),
+      // only a refusal drops the position; a transient error keeps the last good fix
+      (e) => setPos((prev) => (e.code === 1 ? { status: "denied" } : prev.status === "ok" ? prev : { status: "unavailable" })),
       { enableHighAccuracy: true },
     );
     return () => navigator.geolocation.clearWatch(id);
