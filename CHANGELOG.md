@@ -25,3 +25,7 @@
 - Added `my_profile()` to `0002_functions.sql` and `0003_handle_rules.sql` (handle format check). Local auth config: allow-listed `localhost:3000` redirects, raised email rate limit. Playwright now runs with one worker (specs share the database).
 - Added `tests/db/profile.test.ts`, `tests/unit/{safe-next,complete-profile}.test.ts`, `tests/e2e/auth.spec.ts`.
 - Task 5 fix round 1: `0004_complete_profile.sql` removes client writes to `profiles` and adds `complete_profile()` (handle set once, terms timestamp set by the database, `admin` blocked by a check constraint); magic link now uses the token-hash flow (custom template in `supabase/templates/magic_link.html`) so it opens in any browser; `asAdmin` default handle is now `site_admin`.
+
+## Task 6: Translation and audio pipeline (2026-11-30)
+- Added `src/lib/generation/` (`types`, `google`, `fake`, `renditions`, `deps`): `generateRenditions` produces el/en/tr text and MP3 audio per piece, each language independent (translation failure saves nothing for that language; speech failure saves text only). `getGenerationDeps()` (in `deps.ts`, with the Supabase-backed store) picks `google` or `fake` from `GENERATION_PROVIDER` (unset: fake outside production, error in production).
+- Added `src/lib/supabase/admin.ts` (service-role client, `server-only`), the `server-only` dependency, `tests/unit/renditions.test.ts` and `scripts/try-generation.ts` (Step 5; not run, no key).
