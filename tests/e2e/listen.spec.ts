@@ -80,6 +80,12 @@ async function seedPiece(placeId: string, text: string, audio?: { path: string; 
 
 const playing = (audio: Locator) => audio.evaluate((a: HTMLAudioElement) => !a.paused);
 const srcEnds = (audio: Locator, suffix: string) => audio.evaluate((a: HTMLAudioElement, s) => a.currentSrc.endsWith(s), suffix);
+const mark = (page: Page) => page.evaluate(() => ((document.querySelector("audio") as unknown as { __mark: string }).__mark = "tap-time"));
+const marked = (page: Page) =>
+  page.evaluate(() => ({
+    count: document.querySelectorAll("audio").length,
+    mark: (document.querySelector("audio") as unknown as { __mark?: string }).__mark,
+  }));
 const walkToggle = (page: Page) => page.getByRole("button", { name: "Walk mode" });
 
 test.beforeAll(async () => {
@@ -99,13 +105,46 @@ test.describe("listening", () => {
     await page.goto("/");
     const card = page.getByTestId("place-card");
     await expect(card).toContainText("Alpha story with real audio");
-    const audio = card.locator("audio");
+    const audio = page.locator("audio");
     expect(await playing(audio)).toBe(false);
     await card.getByRole("button", { name: "Listen", exact: true }).click();
     await expect.poll(() => playing(audio)).toBe(true);
     await expect(card.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
     await card.getByRole("button", { name: "Pause", exact: true }).click();
     await expect.poll(() => playing(audio)).toBe(false);
+  });
+});
+
+test.describe("walk mode while standing at a place", () => {
+  test.use({ geolocation: geo(north(A, -20), A.lng), permissions: ["geolocation"] });
+
+  test("turning walk mode on inside the place plays its top piece", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("place-card")).toContainText("Alpha story with real audio");
+    await expect(page.getByTestId("place-card").getByRole("button", { name: "Listen", exact: true })).toBeVisible();
+    const audio = page.locator("audio");
+    expect(await playing(audio)).toBe(false);
+    await walkToggle(page).click();
+    await expect.poll(() => playing(audio)).toBe(true);
+    expect(await srcEnds(audio, "a.wav")).toBe(true);
+  });
+});
+
+test.describe("walk mode with no place nearby", () => {
+  test.use({ geolocation: geo(north(A, -600), A.lng), permissions: ["geolocation"] });
+
+  test("the element unlocked at the tap is the one that plays when a place is reached", async ({ page, context }) => {
+    await page.goto("/");
+    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+    await expect(page.getByTestId("place-card")).toHaveCount(0);
+    await walkToggle(page).click();
+    await mark(page);
+    await context.setGeolocation(geo(north(A, -20), A.lng));
+    const audio = page.locator("audio");
+    await expect(page.getByTestId("place-card")).toContainText("Gate Alpha");
+    await expect.poll(() => playing(audio)).toBe(true);
+    expect(await srcEnds(audio, "a.wav")).toBe(true);
+    expect(await marked(page)).toEqual({ count: 1, mark: "tap-time" });
   });
 });
 
@@ -119,7 +158,7 @@ test.describe("walk mode", () => {
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    const audio = page.getByTestId("place-card").locator("audio");
+    const audio = page.locator("audio");
     await page.waitForTimeout(500);
     expect(await playing(audio)).toBe(false); // not at the place yet
     await context.setGeolocation(geo(north(A, -20), A.lng));
@@ -156,7 +195,7 @@ test.describe("walk mode", () => {
     await expect(tap).toBeVisible();
     await page.evaluate(() => ((window as unknown as { __blockPlay?: boolean }).__blockPlay = false));
     await tap.click();
-    await expect.poll(() => playing(page.getByTestId("place-card").locator("audio"))).toBe(true);
+    await expect.poll(() => playing(page.locator("audio"))).toBe(true);
     await expect(tap).toBeHidden();
   });
 });
@@ -179,6 +218,27 @@ test.describe("walk mode between two places", () => {
     expect(await playing(audio)).toBe(true);
     await expect.poll(() => srcEnds(audio, "f.wav"), { timeout: 20_000 }).toBe(true);
     await expect.poll(() => playing(audio)).toBe(true);
+  });
+});
+
+test.describe("walk mode from one place to the next", () => {
+  test.use({ geolocation: geo(north(E, -200), E.lng), permissions: ["geolocation"] });
+
+  test("after the first piece ends the next place's piece plays on the same element", async ({ page, context }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("nearby-item").first()).toContainText("Hall Echo");
+    await walkToggle(page).click();
+    await mark(page);
+    const audio = page.locator("audio");
+    await context.setGeolocation(geo(north(E, -20), E.lng));
+    await expect.poll(() => playing(audio)).toBe(true);
+    expect(await srcEnds(audio, "e.wav")).toBe(true);
+    await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.ended), { timeout: 20_000 }).toBe(true);
+    await context.setGeolocation(geo(north(F, -20), F.lng));
+    await expect(page.getByTestId("place-card")).toContainText("Hall Foxtrot");
+    await expect.poll(() => srcEnds(audio, "f.wav")).toBe(true);
+    await expect.poll(() => playing(audio)).toBe(true);
+    expect(await marked(page)).toEqual({ count: 1, mark: "tap-time" });
   });
 });
 

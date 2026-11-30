@@ -1,9 +1,8 @@
 import Link from "next/link";
-import type { Ref } from "react";
+import type { RefObject } from "react";
 import { audioUrl } from "@/lib/audio";
 import { pickName, type Lang } from "@/lib/lang";
 import type { Piece, Place } from "@/lib/types";
-import type { Playing } from "@/lib/useWalkMode";
 import PiecePlayer from "./PiecePlayer";
 
 export function Stars({ piece }: { piece: Piece }) {
@@ -31,8 +30,7 @@ export default function PlaceCard({
   onRetry,
   visited = false,
   audioRef,
-  held = null,
-  onPlayingChange,
+  queued = false,
   tapToListen = false,
   onTap,
 }: {
@@ -42,20 +40,15 @@ export default function PlaceCard({
   status?: PiecesStatus;
   onRetry?: () => void;
   visited?: boolean;
-  audioRef?: Ref<HTMLAudioElement | null>;
-  // a piece from another place that is still playing; it finishes before this place's top piece starts
-  held?: Playing | null;
-  onPlayingChange?: (playing: Playing | null) => void;
+  // the walking screen's single audio element; without it the card's player has its own
+  audioRef?: RefObject<HTMLAudioElement | null>;
+  // a piece from another place is still playing; this place's top piece starts when it ends
+  queued?: boolean;
   tapToListen?: boolean;
   onTap?: () => void;
 }) {
   const top = pieces[0];
   const name = pickName(place.names, lang);
-  const topAudio: Playing | null =
-    status === "ok" && top?.audio_path
-      ? { placeId: place.id, src: audioUrl(top.audio_path), title: `${name}, @${top.author_handle}` }
-      : null;
-  const player = held ?? topAudio;
   return (
     <section data-testid="place-card" className="rounded-lg border border-gray-300 p-3 space-y-2">
       <div className="flex items-baseline justify-between gap-2">
@@ -77,26 +70,22 @@ export default function PlaceCard({
           <Stars piece={top} />
           <p className="line-clamp-3 whitespace-pre-line">{top.text}</p>
           <p className="text-sm text-gray-600">@{top.author_handle}</p>
-          {!top.audio_path && !held && <PiecePlayer src={null} title="" />}
+          <div className="space-y-1">
+            {queued && <p className="text-sm text-gray-600">Another piece is still playing. This one plays next.</p>}
+            <PiecePlayer
+              src={top.audio_path ? audioUrl(top.audio_path) : null}
+              title={`${name}, @${top.author_handle}`}
+              shared={audioRef}
+            />
+            {tapToListen && (
+              <button type="button" onClick={onTap} className="rounded bg-blue-600 px-3 py-1 text-sm font-medium text-white">
+                Tap to listen
+              </button>
+            )}
+          </div>
         </>
       ) : (
         <p className="text-gray-600">No pieces here yet.</p>
-      )}
-      {player && (
-        <div className="space-y-1">
-          {held && <p className="text-sm text-gray-600">Still playing: {held.title}. This place plays next.</p>}
-          <PiecePlayer
-            src={player.src}
-            title={player.title}
-            audioRef={audioRef}
-            onPlayingChange={(p) => onPlayingChange?.(p ? player : null)}
-          />
-          {tapToListen && (
-            <button type="button" onClick={onTap} className="rounded bg-blue-600 px-3 py-1 text-sm font-medium text-white">
-              Tap to listen
-            </button>
-          )}
-        </div>
       )}
       <div className="flex flex-wrap gap-3 text-sm">
         <Link href={`/place/${place.id}`} className="underline">

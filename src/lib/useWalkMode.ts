@@ -2,12 +2,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { markVisited } from "@/app/actions/visits";
+import { playSrc, sameSrc } from "./audio";
 import { distanceM, isUsableFix } from "./geo";
 import { chooseSurfaced } from "./surfacing";
 import type { Place } from "./types";
 
 export type Fix = { lat: number; lng: number; accuracyM: number };
-export type Playing = { placeId: string; src: string; title: string };
 
 // Walk mode on/off, remembered in localStorage (and in memory when storage is unavailable).
 const KEY = "walkMode";
@@ -45,15 +45,41 @@ export function useWalkToggle(): [boolean, (on: boolean) => void] {
   return [on, set];
 }
 
+function silentWav(): string {
+  const n = 80;
+  const bytes = new Uint8Array(44 + n).fill(0x80);
+  const v = new DataView(bytes.buffer);
+  "RIFF".split("").forEach((c, i) => v.setUint8(i, c.charCodeAt(0)));
+  v.setUint32(4, 36 + n, true);
+  "WAVEfmt ".split("").forEach((c, i) => v.setUint8(8 + i, c.charCodeAt(0)));
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  "data".split("").forEach((c, i) => v.setUint8(36 + i, c.charCodeAt(0)));
+  v.setUint32(40, n, true);
+  return `data:audio/wav;base64,${btoa(String.fromCharCode(...bytes))}`;
+}
+
 // Called from the toggle tap, the user gesture that lets later automatic playback through on mobile browsers.
+// It runs on the screen's one audio element, so the unlock holds for every later piece. With no src yet, a silent clip stands in.
 export function unlockAudio(el: HTMLAudioElement | null) {
   if (!el || !el.paused) return;
+  const silent = el.hasAttribute("src") ? null : silentWav();
+  if (silent) el.src = silent;
   el.muted = true;
   el.play()
     .then(() => el.pause())
     .catch(() => {})
     .finally(() => {
       el.muted = false;
+      if (silent && el.src === silent) {
+        el.removeAttribute("src");
+        el.load();
+      }
     });
 }
 
@@ -110,8 +136,10 @@ export function useSurfacing(opts: {
   return { surfacedId: s.id, surfaceN: s.n, pendingId: s.pending, clearPending, visited };
 }
 
-// Automatic playback of the surfaced place's top piece. A piece already playing for another place finishes first (`held`);
-// if the browser refuses to start playback, `tapToListen` is true for that place.
+const MEDIA_EVENTS = ["play", "pause", "ended", "emptied"];
+
+// Playback on the walking screen's single audio element: automatic play of the surfaced place's top piece. A piece that is
+// already playing finishes first (`queued`); if the browser refuses to start playback, `tapToListen` is true for that place.
 export function useWalkAudio(opts: {
   audioRef: RefObject<HTMLAudioElement | null>;
   activeId: string | null;
@@ -120,32 +148,54 @@ export function useWalkAudio(opts: {
   topSrc: string | null;
 }) {
   const { audioRef, activeId, pendingId, clearPending, topSrc } = opts;
-  const [playing, setPlaying] = useState<Playing | null>(null);
+  const [playingSrc, setPlayingSrc] = useState<string | null>(null);
   const [tapFor, setTapFor] = useState<string | null>(null);
-  const held = pendingId !== null && pendingId === activeId && playing && playing.placeId !== activeId ? playing : null;
-  const holding = held !== null;
 
   useEffect(() => {
-    if (!pendingId || pendingId !== activeId || holding || !topSrc) return;
     const el = audioRef.current;
     if (!el) return;
-    el.play().then(
+    const sync = () => setPlayingSrc(el.paused ? null : el.src);
+    MEDIA_EVENTS.forEach((t) => el.addEventListener(t, sync));
+    return () => {
+      MEDIA_EVENTS.forEach((t) => el.removeEventListener(t, sync));
+      el.pause();
+    };
+  }, [audioRef]);
+
+  const playNow = useCallback(
+    (src: string, forId: string | null) => {
+      const el = audioRef.current;
+      if (!el) return;
+      playSrc(el, src).then(
+        () => setTapFor(null),
+        () => setTapFor(forId),
+      );
+    },
+    [audioRef],
+  );
+
+  useEffect(() => {
+    if (!pendingId || pendingId !== activeId || !topSrc) return;
+    const el = audioRef.current;
+    if (!el) return;
+    if (playingSrc) {
+      // already listening to this piece, or wait for the current one to end
+      if (sameSrc(playingSrc, topSrc)) clearPending(pendingId);
+      return;
+    }
+    playSrc(el, topSrc).then(
       () => clearPending(pendingId),
       () => {
         setTapFor(pendingId);
         clearPending(pendingId);
       },
     );
-  }, [pendingId, activeId, holding, topSrc, audioRef, clearPending]);
+  }, [pendingId, activeId, topSrc, playingSrc, audioRef, clearPending]);
 
-  const onPlayingChange = useCallback((p: Playing | null) => {
-    setPlaying(p);
-    if (p) setTapFor(null);
-  }, []);
   const tap = useCallback(() => {
-    setTapFor(null);
-    audioRef.current?.play().catch(() => {});
-  }, [audioRef]);
+    if (topSrc) playNow(topSrc, activeId);
+  }, [topSrc, activeId, playNow]);
 
-  return { held, onPlayingChange, tapToListen: tapFor !== null && tapFor === activeId, tap };
+  const queued = pendingId !== null && pendingId === activeId && playingSrc !== null && topSrc !== null && !sameSrc(playingSrc, topSrc);
+  return { queued, playNow, tapToListen: tapFor !== null && tapFor === activeId, tap };
 }

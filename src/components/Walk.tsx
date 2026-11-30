@@ -104,16 +104,21 @@ export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
     if (p) choose(p);
   };
   const topPath = status === "ok" ? pieces[0]?.audio_path : null;
+  const topSrc = topPath ? audioUrl(topPath) : null;
   const walkAudio = useWalkAudio({
     audioRef,
     activeId,
     pendingId: surfacing.pendingId,
     clearPending: surfacing.clearPending,
-    topSrc: topPath ? audioUrl(topPath) : null,
+    topSrc,
   });
   const toggleWalkMode = () => {
     setWalkMode(!walkMode);
-    if (!walkMode) unlockAudio(audioRef.current);
+    if (walkMode) return;
+    // standing inside a surfaced place: play its piece now; otherwise just unlock the audio element for later
+    if (surfacing.surfacedId && surfacing.surfacedId === activeId && topSrc && audioRef.current?.paused) {
+      walkAudio.playNow(topSrc, activeId);
+    } else unlockAudio(audioRef.current);
   };
   const retryPieces = () => {
     setFetched(null);
@@ -122,6 +127,7 @@ export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
 
   return (
     <div className="space-y-3">
+      <audio ref={audioRef} preload="metadata" hidden />
       <Map
         center={fix ?? DEFAULT_CENTER}
         user={fix}
@@ -172,8 +178,7 @@ export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
             onRetry={retryPieces}
             visited={surfacing.visited.has(active.id)}
             audioRef={audioRef}
-            held={walkAudio.held}
-            onPlayingChange={walkAudio.onPlayingChange}
+            queued={walkAudio.queued}
             tapToListen={walkAudio.tapToListen}
             onTap={walkAudio.tap}
           />
