@@ -13,8 +13,9 @@ export function sameSrc(a: string | null | undefined, b: string | null | undefin
   }
 }
 
-// Points an audio element at `src` (unless it already has it) and starts it.
-export function playSrc(el: HTMLAudioElement, src: string): Promise<void> {
+// Points an audio element at `src` (unless it already has it) and starts it. `title` is what the now-playing bar shows.
+export function playSrc(el: HTMLAudioElement, src: string, title: string): Promise<void> {
   if (!sameSrc(el.src, src)) el.src = src;
+  el.dataset.title = title;
   return el.play();
 }

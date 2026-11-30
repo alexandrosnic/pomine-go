@@ -34,6 +34,7 @@ export default function PiecePlayer({ src, title, onEnded, shared }: Props) {
       setS({ cur: a.src, playing: !a.paused, at: a.currentTime, total: a.duration || 0 });
     };
     EVENTS.forEach((t) => a.addEventListener(t, sync));
+    sync(); // pick up a piece that is already playing when this player mounts or its src changes
     return () => {
       EVENTS.forEach((t) => a.removeEventListener(t, sync));
       if (!shared) a.pause(); // leaving the page stops this player's own audio
@@ -48,7 +49,7 @@ export default function PiecePlayer({ src, title, onEnded, shared }: Props) {
     const a = shared ? shared.current : own.current;
     if (!a) return;
     if (shared && !sameSrc(a.src, src)) {
-      playSrc(a, src).catch(() => {});
+      playSrc(a, src, title).catch(() => {});
     } else if (a.paused) a.play().catch(() => {});
     else a.pause();
   };

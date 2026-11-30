@@ -11,6 +11,7 @@ import { useLang } from "@/lib/useLang";
 import { usePosition } from "@/lib/usePosition";
 import { unlockAudio, useSurfacing, useWalkAudio, useWalkToggle, type Fix } from "@/lib/useWalkMode";
 import type { Bounds } from "./Map";
+import NowPlaying from "./NowPlaying";
 import PlaceCard from "./PlaceCard";
 
 const Map = dynamic(() => import("./Map"), {
@@ -105,19 +106,21 @@ export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
   };
   const topPath = status === "ok" ? pieces[0]?.audio_path : null;
   const topSrc = topPath ? audioUrl(topPath) : null;
+  const topTitle = active ? `${pickName(active.names, lang)}, @${pieces[0]?.author_handle ?? ""}` : "";
   const walkAudio = useWalkAudio({
     audioRef,
     activeId,
     pendingId: surfacing.pendingId,
     clearPending: surfacing.clearPending,
     topSrc,
+    topTitle,
   });
   const toggleWalkMode = () => {
     setWalkMode(!walkMode);
     if (walkMode) return;
     // standing inside a surfaced place: play its piece now; otherwise just unlock the audio element for later
     if (surfacing.surfacedId && surfacing.surfacedId === activeId && topSrc && audioRef.current?.paused) {
-      walkAudio.playNow(topSrc, activeId);
+      walkAudio.playNow(topSrc, topTitle, activeId);
     } else unlockAudio(audioRef.current);
   };
   const retryPieces = () => {
@@ -136,6 +139,7 @@ export default function Walk({ signedIn = false }: { signedIn?: boolean }) {
         onSelect={select}
         onBounds={onBounds}
       />
+      <NowPlaying audioRef={audioRef} />
       <div className="px-3 space-y-3 pb-6">
         <button
           type="button"

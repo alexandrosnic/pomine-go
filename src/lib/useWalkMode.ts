@@ -146,8 +146,9 @@ export function useWalkAudio(opts: {
   pendingId: string | null;
   clearPending: (id: string) => void;
   topSrc: string | null;
+  topTitle: string;
 }) {
-  const { audioRef, activeId, pendingId, clearPending, topSrc } = opts;
+  const { audioRef, activeId, pendingId, clearPending, topSrc, topTitle } = opts;
   const [playingSrc, setPlayingSrc] = useState<string | null>(null);
   const [tapFor, setTapFor] = useState<string | null>(null);
 
@@ -163,10 +164,10 @@ export function useWalkAudio(opts: {
   }, [audioRef]);
 
   const playNow = useCallback(
-    (src: string, forId: string | null) => {
+    (src: string, title: string, forId: string | null) => {
       const el = audioRef.current;
       if (!el) return;
-      playSrc(el, src).then(
+      playSrc(el, src, title).then(
         () => setTapFor(null),
         () => setTapFor(forId),
       );
@@ -183,18 +184,18 @@ export function useWalkAudio(opts: {
       if (sameSrc(playingSrc, topSrc)) clearPending(pendingId);
       return;
     }
-    playSrc(el, topSrc).then(
+    playSrc(el, topSrc, topTitle).then(
       () => clearPending(pendingId),
       () => {
         setTapFor(pendingId);
         clearPending(pendingId);
       },
     );
-  }, [pendingId, activeId, topSrc, playingSrc, audioRef, clearPending]);
+  }, [pendingId, activeId, topSrc, topTitle, playingSrc, audioRef, clearPending]);
 
   const tap = useCallback(() => {
-    if (topSrc) playNow(topSrc, activeId);
-  }, [topSrc, activeId, playNow]);
+    if (topSrc) playNow(topSrc, topTitle, activeId);
+  }, [topSrc, topTitle, activeId, playNow]);
 
   const queued = pendingId !== null && pendingId === activeId && playingSrc !== null && topSrc !== null && !sameSrc(playingSrc, topSrc);
   return { queued, playNow, tapToListen: tapFor !== null && tapFor === activeId, tap };

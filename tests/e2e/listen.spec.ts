@@ -16,6 +16,8 @@ let n = 0;
 const A = { lat: 35.174, lng: 33.364 };
 const C = { lat: 35.19, lng: 33.364 };
 const D = { lat: C.lat + 40 / M, lng: 33.364 };
+const G = { lat: A.lat, lng: A.lng - 0.00165 }; // about 150 m west of A, piece with audio
+const H = { lat: A.lat, lng: A.lng + 0.00165 }; // about 150 m east of A, piece without audio
 const E = { lat: 35.174, lng: 33.38 };
 const F = { lat: E.lat + 250 / M, lng: 33.38 };
 
@@ -91,7 +93,9 @@ const walkToggle = (page: Page) => page.getByRole("button", { name: "Walk mode" 
 test.beforeAll(async () => {
   await resetDb();
   const placeA = await seedPlace("Gate Alpha", A);
-  await seedPiece(placeA, "Alpha story with real audio for the player.", { path: `e2e-${run}/a.wav`, seconds: 3 });
+  await seedPiece(placeA, "Alpha story with real audio for the player.", { path: `e2e-${run}/a.wav`, seconds: 8 });
+  await seedPiece(await seedPlace("Plain Gamma", G), "Gamma story.", { path: `e2e-${run}/g.wav`, seconds: 3 });
+  await seedPiece(await seedPlace("Silent Hotel", H), "Hotel story without audio.");
   await seedPiece(await seedPlace("Gate Charlie", C), "Charlie story.");
   await seedPiece(await seedPlace("Han Delta", D), "Delta story.");
   await seedPiece(await seedPlace("Hall Echo", E), "Echo story.", { path: `e2e-${run}/e.wav`, seconds: 5 });
@@ -112,6 +116,54 @@ test.describe("listening", () => {
     await expect(card.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
     await card.getByRole("button", { name: "Pause", exact: true }).click();
     await expect.poll(() => playing(audio)).toBe(false);
+  });
+});
+
+test.describe("now playing bar", () => {
+  test.use({ geolocation: geo(north(A, -20), A.lng), permissions: ["geolocation"] });
+
+  async function startAlpha(page: Page) {
+    await page.goto("/");
+    const card = page.getByTestId("place-card");
+    await expect(card).toContainText("Alpha story with real audio");
+    await card.getByRole("button", { name: "Listen", exact: true }).click();
+    await expect.poll(() => playing(page.locator("audio"))).toBe(true);
+  }
+
+  test("after selecting another place the bar names the playing piece and pauses and resumes it", async ({ page }) => {
+    await startAlpha(page);
+    await page.getByRole("button", { name: "Plain Gamma", exact: true }).click();
+    await expect(page.getByTestId("place-card")).toContainText("Gamma story.");
+    const bar = page.getByTestId("now-playing");
+    await expect(bar).toContainText("Now playing: Gate Alpha");
+    const audio = page.locator("audio");
+    await bar.getByRole("button", { name: "Pause", exact: true }).click();
+    await expect.poll(() => playing(audio)).toBe(false);
+    expect(await srcEnds(audio, "a.wav")).toBe(true);
+    await bar.getByRole("button", { name: "Play", exact: true }).click();
+    await expect.poll(() => playing(audio)).toBe(true);
+    // the new card's own Listen still switches to its piece, and the bar follows
+    await page.getByTestId("place-card").getByRole("button", { name: "Listen", exact: true }).click();
+    await expect(bar).toContainText("Now playing: Plain Gamma");
+  });
+
+  test("the bar stays when the selected place has no audio", async ({ page }) => {
+    await startAlpha(page);
+    await page.getByRole("button", { name: "Silent Hotel", exact: true }).click();
+    await expect(page.getByTestId("place-card")).toContainText("Hotel story without audio.");
+    await expect(page.getByTestId("place-card")).toContainText("Audio not ready");
+    const bar = page.getByTestId("now-playing");
+    await expect(bar).toContainText("Now playing: Gate Alpha");
+    await bar.getByRole("button", { name: "Pause", exact: true }).click();
+    await expect.poll(() => playing(page.locator("audio"))).toBe(false);
+  });
+
+  test("a card opened for the piece that is already playing shows Pause at once", async ({ page }) => {
+    await startAlpha(page);
+    await page.getByRole("button", { name: "Plain Gamma", exact: true }).click();
+    await page.getByTestId("nearby-item").first().click(); // back to Alpha, whose piece is still playing
+    await expect(page.getByTestId("place-card")).toContainText("Alpha story with real audio");
+    await expect(page.getByTestId("place-card").getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   });
 });
 
