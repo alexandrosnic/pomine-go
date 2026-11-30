@@ -95,8 +95,9 @@ describe("places", () => {
     const other = await newPlace();
     const mine = await newPlace({ source: "user", source_ref: null, created_by: await userId(user) });
     for (const p of [other, mine]) {
-      const r = await user.from("places").update({ hidden: true }).eq("id", p.id).select();
-      expect(r.data ?? []).toHaveLength(0);
+      await user.from("places").update({ hidden: true }).eq("id", p.id);
+      const check = await svc.from("places").select("hidden").eq("id", p.id).single();
+      expect(check.data?.hidden).toBe(false);
     }
     const admin = await asAdmin();
     const r = await admin.from("places").update({ hidden: true }).eq("id", other.id).select();
@@ -144,8 +145,9 @@ describe("pieces and renditions", () => {
     const author = await asUser("alice");
     const place = await newPlace();
     const piece = await newPiece(place.id, await userId(author));
-    const r = await author.from("pieces").update({ hidden: true }).eq("id", piece.id).select();
-    expect(r.data ?? []).toHaveLength(0);
+    await author.from("pieces").update({ hidden: true }).eq("id", piece.id);
+    const check = await svc.from("pieces").select("hidden").eq("id", piece.id).single();
+    expect(check.data?.hidden).toBe(false);
     const admin = await asAdmin();
     const a = await admin.from("pieces").update({ hidden: true }).eq("id", piece.id).select();
     expect(a.data).toHaveLength(1);
@@ -233,8 +235,9 @@ describe("reports", () => {
       .insert({ reporter_id: await userId(user), target_type: "place", target_id: place.id, reason: "x" })
       .select().single();
     const now = new Date().toISOString();
-    const u = await user.from("reports").update({ resolved_at: now }).eq("id", data!.id).select();
-    expect(u.data ?? []).toHaveLength(0);
+    await user.from("reports").update({ resolved_at: now }).eq("id", data!.id);
+    const check = await svc.from("reports").select("resolved_at").eq("id", data!.id).single();
+    expect(check.data?.resolved_at).toBeNull();
     const a = await (await asAdmin()).from("reports").update({ resolved_at: now }).eq("id", data!.id).select();
     expect(a.data).toHaveLength(1);
   });
