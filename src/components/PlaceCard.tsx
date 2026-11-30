@@ -23,12 +23,32 @@ export function Listen({ piece }: { piece: Piece }) {
   );
 }
 
-export default function PlaceCard({ place, pieces, lang }: { place: Place; pieces: Piece[]; lang: Lang }) {
+export type PiecesStatus = "loading" | "error" | "ok";
+
+export default function PlaceCard({
+  place,
+  pieces,
+  lang,
+  status = "ok",
+  onRetry,
+}: {
+  place: Place;
+  pieces: Piece[];
+  lang: Lang;
+  status?: PiecesStatus;
+  onRetry?: () => void;
+}) {
   const top = pieces[0];
   return (
     <section data-testid="place-card" className="rounded-lg border border-gray-300 p-3 space-y-2">
       <h2 className="text-lg font-semibold">{pickName(place.names, lang)}</h2>
-      {top ? (
+      {status === "loading" ? (
+        <p className="text-gray-600">Loading…</p>
+      ) : status === "error" ? (
+        <button type="button" onClick={onRetry} className="text-left text-sm underline">
+          Couldn&apos;t load this. Tap to retry.
+        </button>
+      ) : top ? (
         <>
           <Stars piece={top} />
           <p className="line-clamp-3 whitespace-pre-line">{top.text}</p>

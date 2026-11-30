@@ -17,7 +17,7 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
     .eq("hidden", false)
     .maybeSingle();
   if (!place) notFound();
-  const { data } = await supabase.rpc("pieces_for_place", { p_place_id: id, p_lang: lang });
+  const { data, error } = await supabase.rpc("pieces_for_place", { p_place_id: id, p_lang: lang });
   const pieces = (data ?? []) as Piece[];
   return (
     <main className="p-3 space-y-3">
@@ -25,6 +25,7 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
         Back to map
       </Link>
       <h1 className="text-xl font-semibold">{pickName(place.names as Record<string, string>, lang)}</h1>
+      {error && <p className="text-sm">Couldn&apos;t load this.</p>}
       <ul className="space-y-4">
         {pieces.map((p) => (
           <li key={p.id} data-testid="piece" className="space-y-1">

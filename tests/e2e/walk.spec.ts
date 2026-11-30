@@ -81,6 +81,48 @@ test.describe("location denied", () => {
   });
 });
 
+test.describe("selection and failures", () => {
+  test.use({ geolocation: USER, permissions: ["geolocation"] });
+
+  test("a failed pieces request shows the failure line, not the empty message", async ({ page }) => {
+    await page.route("**/rpc/pieces_for_place*", (route) => route.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/");
+    const card = page.getByTestId("place-card");
+    await expect(card).toContainText("Couldn't load this. Tap to retry.");
+    await expect(card).not.toContainText("No pieces here yet.");
+  });
+});
+
+test.describe("location denied, pan", () => {
+  test.use({ permissions: [] });
+
+  test("the selected card stays after its place leaves the viewport", async ({ page }) => {
+    await page.goto("/");
+    const marker = page.getByRole("button", { name: "Han Beta" });
+    await marker.click();
+    await expect(page.getByTestId("place-card")).toContainText("Beta only piece.");
+    const box = (await page.locator(".maplibregl-canvas").boundingBox())!;
+    const x = box.x + box.width / 2;
+    await page.mouse.move(x, box.y + box.height - 30);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + 20, { steps: 10 });
+    await page.mouse.up();
+    await expect(marker).not.toBeInViewport();
+    await expect(page.getByTestId("place-card")).toContainText("Beta only piece.");
+  });
+});
+
+test.describe("first visit in Turkish", () => {
+  test.use({ locale: "tr-TR", permissions: [] });
+
+  test("the detected language is persisted so server pages match", async ({ page, context }) => {
+    await page.goto("/");
+    await expect.poll(async () => (await context.cookies()).find((c) => c.name === "lang")?.value).toBe("tr");
+    await page.goto(`/place/${placeA}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kapı Alfa");
+  });
+});
+
 test("place page lists all pieces in display order", async ({ page }) => {
   await page.goto(`/place/${placeA}`);
   const pieces = page.getByTestId("piece");

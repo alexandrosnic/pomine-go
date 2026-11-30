@@ -24,9 +24,12 @@ export default function Walk() {
   const [supabase] = useState(() => createClient());
   const [nearby, setNearby] = useState<NearbyPlace[]>([]);
   const [markers, setMarkers] = useState<Place[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [fetched, setFetched] = useState<{ key: string; pieces: Piece[] } | null>(null);
+  const [selected, setSelected] = useState<Place | null>(null);
+  const [fetched, setFetched] = useState<{ key: string; pieces: Piece[]; failed: boolean } | null>(null);
+  const [retry, setRetry] = useState(0);
   const lastQuery = useRef<LatLng | null>(null);
+  const nearbySeq = useRef(0);
+  const boundsSeq = useRef(0);
 
   const fix = useMemo<LatLng | null>(
     () => (pos.status === "ok" && pos.lat !== undefined && pos.lng !== undefined ? { lat: pos.lat, lng: pos.lng } : null),
@@ -37,41 +40,58 @@ export default function Walk() {
   useEffect(() => {
     if (!fix) return;
     if (lastQuery.current && distanceM(lastQuery.current, fix) <= MOVE_REFRESH_M) return;
-    lastQuery.current = fix;
-    supabase.rpc("places_nearby", { p_lat: fix.lat, p_lng: fix.lng }).then(({ data }) => {
-      if (data) setNearby(data as NearbyPlace[]);
+    const seq = ++nearbySeq.current;
+    supabase.rpc("places_nearby", { p_lat: fix.lat, p_lng: fix.lng }).then(({ data, error }) => {
+      // only a successful, still-latest response counts as the last query
+      if (error || !data || seq !== nearbySeq.current) return;
+      lastQuery.current = fix;
+      setNearby(data as NearbyPlace[]);
     });
   }, [fix, supabase]);
 
-  const onBounds = useCallback((b: Bounds) => {
-    supabase
-      .rpc("places_in_bounds", { p_west: b.west, p_south: b.south, p_east: b.east, p_north: b.north })
-      .then(({ data }) => {
-        if (data) setMarkers(data as Place[]);
-      });
-  }, [supabase]);
+  const onBounds = useCallback(
+    (b: Bounds) => {
+      const seq = ++boundsSeq.current;
+      supabase
+        .rpc("places_in_bounds", { p_west: b.west, p_south: b.south, p_east: b.east, p_north: b.north })
+        .then(({ data, error }) => {
+          if (!error && data && seq === boundsSeq.current) setMarkers(data as Place[]);
+        });
+    },
+    [supabase],
+  );
 
-  const activeId = selectedId ?? (locationOff ? null : nearby[0]?.id ?? null);
-  const active: Place | undefined =
-    nearby.find((p) => p.id === activeId) ?? markers.find((p) => p.id === activeId);
+  const active: Place | null = selected ?? (locationOff ? null : nearby[0] ?? null);
+  const activeId = active?.id ?? null;
 
   useEffect(() => {
     if (!activeId) return;
     let stale = false;
-    supabase.rpc("pieces_for_place", { p_place_id: activeId, p_lang: lang }).then(({ data }) => {
-      if (!stale && data) setFetched({ key: `${activeId}:${lang}`, pieces: data as Piece[] });
+    supabase.rpc("pieces_for_place", { p_place_id: activeId, p_lang: lang }).then(({ data, error }) => {
+      if (stale) return;
+      setFetched({ key: `${activeId}:${lang}`, pieces: error || !data ? [] : (data as Piece[]), failed: !!error || !data });
     });
     return () => {
       stale = true;
     };
-  }, [activeId, lang, supabase]);
+  }, [activeId, lang, supabase, retry]);
 
-  const pieces = fetched && fetched.key === `${activeId}:${lang}` ? fetched.pieces : [];
+  const current = fetched && fetched.key === `${activeId}:${lang}` ? fetched : null;
+  const pieces = current?.pieces ?? [];
+  const status = !current ? "loading" : current.failed ? "error" : "ok";
   const mapPlaces = useMemo(() => {
     const byId = new globalThis.Map<string, Place>();
     [...markers, ...nearby].forEach((p) => byId.set(p.id, p));
     return [...byId.values()];
   }, [markers, nearby]);
+  const select = (id: string) => {
+    const p = mapPlaces.find((x) => x.id === id);
+    if (p) setSelected(p);
+  };
+  const retryPieces = () => {
+    setFetched(null);
+    setRetry((n) => n + 1);
+  };
 
   return (
     <div className="space-y-3">
@@ -80,7 +100,7 @@ export default function Walk() {
         user={fix}
         places={mapPlaces}
         lang={lang}
-        onSelect={setSelectedId}
+        onSelect={select}
         onBounds={onBounds}
       />
       <div className="px-3 space-y-3 pb-6">
@@ -95,7 +115,7 @@ export default function Walk() {
                 <button
                   type="button"
                   data-testid="nearby-item"
-                  onClick={() => setSelectedId(p.id)}
+                  onClick={() => setSelected(p)}
                   className="flex w-full justify-between py-2 text-left"
                 >
                   <span>{pickName(p.names, lang)}</span>
@@ -105,7 +125,7 @@ export default function Walk() {
             ))}
           </ul>
         )}
-        {active && <PlaceCard place={active} pieces={pieces} lang={lang} />}
+        {active && <PlaceCard place={active} pieces={pieces} lang={lang} status={status} onRetry={retryPieces} />}
       </div>
     </div>
   );
