@@ -1,0 +1,134 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-11-30T22:37:36Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 8173344095,
+      "lat": 35.181665,
+      "lon": 33.3618029,
+      "tags": {
+        "description": "This is one of the three original gates in the north part of the city walls built during the Venetian period, allowing entrance into Nicosia. The gate was built in 1562 and named the \"Porta del Proveditore\" after the Venetian military engineer in charge.",
+        "name": "Girne Kapısı",
+        "name:en": "Kyrenia Gate",
+        "name:es": "Puerta de Kirenia",
+        "name:tr": "Girne Kapısı",
+        "panoramax": "b6d596a2-ffbb-44dc-b508-9803a1af347b",
+        "tourism": "attraction"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6549028486,
+      "lat": 35.1808094,
+      "lon": 33.3618923,
+      "tags": {
+        "addr:city": "Lefkoşa",
+        "addr:street": "Girne Caddesi",
+        "description": "In Ottoman times, the Mevlevi Tekke was the meeting place of the important social and cultural order -the Mevlevi- founded by the poet Mevlana Celaleddin Rumi. The Order came to Cyprus with Anatolian people when the island was conquered by the Ottomans.",
+        "fee": "no",
+        "museum": "local",
+        "name": "Lefkoşa Mevlevihanesi",
+        "name:en": "Mevleli Tekke Museum",
+        "name:es": "Museo Mevleli",
+        "name:tr": "Lefkoşa Mevlevihanesi",
+        "tourism": "museum",
+        "wikidata": "Q24915591",
+        "wikipedia": "en:Mevlevi Tekke Museum"
+      }
+    },
+    {
+      "type": "way",
+      "id": 28958071,
+      "center": {
+        "lat": 35.1765153,
+        "lon": 33.3645461
+      },
+      "tags": {
+        "addr:country": "CY",
+        "amenity": "place_of_worship",
+        "building": "yes",
+        "building:levels": "3",
+        "check_date": "2024-11-29",
+        "denomination": "sunni",
+        "name": "Selimiye Camii",
+        "name:ar": "مسجد السليمية",
+        "name:de": "Selimiye-Moschee",
+        "name:en": "Selimiye Mosque",
+        "name:es": "Mezquita de Selim",
+        "name:fa": "مسجد سلیمیه",
+        "old_denomination": "roman_catholic",
+        "old_name": "Ayasofya Katedrali",
+        "old_name:en": "St Sophia Cathedral",
+        "old_name:es": "Catedral de Santa Sofía",
+        "old_religion": "christian",
+        "panoramax": "58a65b3e-c6b1-4a87-9ea8-29fe215e76ed",
+        "religion": "muslim",
+        "wikidata": "Q1476251",
+        "wikimedia_commons": "Category:Selimiye Mosque (former St. Sophie Cathedral)",
+        "wikipedia": "tr:Selimiye Camii (Lefkoşa)"
+      }
+    },
+    {
+      "type": "way",
+      "id": 116919987,
+      "center": {
+        "lat": 35.1725631,
+        "lon": 33.3653573
+      },
+      "tags": {
+        "amenity": "public_bath",
+        "bath:type": "hammam",
+        "building": "public",
+        "fee": "yes",
+        "historic": "building",
+        "image": "https://photos.app.goo.gl/NCavkVXSiKE4dzXk7",
+        "name": "Hamam Omerye",
+        "name:tr": "Ömeriye Hamamı",
+        "panoramax": "0338021e-d7be-4b75-bf2c-9d44b89141b4",
+        "wikidata": "Q5644014"
+      }
+    },
+    {
+      "type": "relation",
+      "id": 2580980,
+      "center": {
+        "lat": 35.1762682,
+        "lon": 33.3625764
+      },
+      "tags": {
+        "building": "yes",
+        "building:levels": "3",
+        "description": "It was built between 1576 and 1577 by Sinan Pasha, the Governor of Cyprus (1572-1579). It contains 68 rooms and 10 shops. Today it is home to crafts shops, art galleries, as well as cultural performances.",
+        "historic": "building",
+        "image": "https://photos.app.goo.gl/cRckLBMUCvFSb8ZP9",
+        "inscription": "OTTOMAN",
+        "name": "Büyük Han",
+        "name:el": "Μεγάλο Χάνι",
+        "name:en": "Great Inn",
+        "name:ru": "Караван-сарай Бюйюк-хан",
+        "name:tr": "Büyük Han",
+        "panoramax": "30354c1b-f874-408a-b479-0613e5c0ad71",
+        "roof:shape": "flat",
+        "tourism": "attraction",
+        "type": "multipolygon",
+        "wikidata": "Q2332172",
+        "wikimedia_commons": "Category:Büyük Han",
+        "wikipedia": "tr:Büyük Han"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1000000001,
+      "lat": 35.1745,
+      "lon": 33.3641,
+      "tags": {
+        "historic": "ruins"
+      }
+    }
+  ]
+}
