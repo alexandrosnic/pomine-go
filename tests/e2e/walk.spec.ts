@@ -103,9 +103,10 @@ test.describe("location denied, pan", () => {
     await expect(page.getByTestId("place-card")).toContainText("Beta only piece.");
     const box = (await page.locator(".maplibregl-canvas").boundingBox())!;
     const x = box.x + box.width / 2;
-    await page.mouse.move(x, box.y + box.height - 30);
+    // start above the expanded attribution control, which can cover the bottom of the map
+    await page.mouse.move(x, box.y + box.height - 100);
     await page.mouse.down();
-    await page.mouse.move(x, box.y + 20, { steps: 10 });
+    await page.mouse.move(x, box.y + 10, { steps: 10 });
     await page.mouse.up();
     await expect(marker).not.toBeInViewport();
     await expect(page.getByTestId("place-card")).toContainText("Beta only piece.");
@@ -139,9 +140,10 @@ test.describe("map position handling", () => {
   async function panAway(page: import("@playwright/test").Page) {
     const box = (await page.locator(".maplibregl-canvas").boundingBox())!;
     const x = box.x + box.width / 2;
-    await page.mouse.move(x, box.y + box.height - 30);
+    // start above the expanded attribution control, which can cover the bottom of the map
+    await page.mouse.move(x, box.y + box.height - 100);
     await page.mouse.down();
-    await page.mouse.move(x, box.y + 20, { steps: 10 });
+    await page.mouse.move(x, box.y + 10, { steps: 10 });
     await page.mouse.up();
   }
 

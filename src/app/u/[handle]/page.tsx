@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import DeleteAccount from "@/components/DeleteAccount";
+import { getUser } from "@/lib/auth";
 import { getLang } from "@/lib/lang.server";
 import { pickName } from "@/lib/lang";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +20,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
   const { handle } = await params;
   const lang = await getLang();
   const supabase = await createClient();
+  const viewer = await getUser();
   const { data } = await supabase.rpc("profile_summary", { p_handle: handle });
   const summary = (data as Summary[] | null)?.[0];
   if (!summary) notFound();
@@ -54,6 +57,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
           </li>
         ))}
       </ul>
+      {viewer && viewer.handle === summary.handle && <DeleteAccount handle={summary.handle} />}
     </main>
   );
 }

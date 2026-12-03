@@ -3,6 +3,7 @@ import type { RefObject } from "react";
 import { audioUrl } from "@/lib/audio";
 import { pickName, type Lang } from "@/lib/lang";
 import type { Piece, Place } from "@/lib/types";
+import { PieceAttribution, PlaceAttribution } from "./Attribution";
 import PiecePlayer from "./PiecePlayer";
 import ReportButton from "./ReportButton";
 import { PieceRating } from "./Stars";
@@ -80,6 +81,7 @@ export default function PlaceCard({
             onRated={onRated}
           />
           <p className="line-clamp-3 whitespace-pre-line">{top.text}</p>
+          <PieceAttribution url={top.attribution_url} />
           <div className="flex flex-wrap items-baseline gap-3 text-sm text-gray-600">
             <span>
               {top.is_house ? `@${top.author_handle}` : <Link href={`/u/${top.author_handle}`} className="underline">@{top.author_handle}</Link>}
@@ -103,6 +105,7 @@ export default function PlaceCard({
       ) : (
         <p className="text-gray-600">No pieces here yet.</p>
       )}
+      <PlaceAttribution source={place.source} />
       <div className="flex flex-wrap gap-3 text-sm">
         <Link href={`/place/${place.id}`} className="underline">
           Read
