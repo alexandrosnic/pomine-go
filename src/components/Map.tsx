@@ -39,7 +39,7 @@ export default function Map({ center, user, places, lang, onSelect, onBounds }: 
       style: "https://tiles.openfreemap.org/styles/liberty",
       center: [initialCenter.current.lng, initialCenter.current.lat],
       zoom: 15,
-      attributionControl: { compact: false },
+      attributionControl: { compact: false, customAttribution: "© OpenStreetMap contributors" },
     });
     map.current = m;
     const report = () => {

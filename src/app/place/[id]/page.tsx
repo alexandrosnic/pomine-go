@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PieceAttribution, PlaceAttribution } from "@/components/Attribution";
 import PieceActions from "@/components/PieceActions";
 import { Listen } from "@/components/PlaceCard";
 import ReportButton from "@/components/ReportButton";
@@ -17,7 +18,7 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
   const supabase = await createClient();
   const { data: place } = await supabase
     .from("places")
-    .select("id, names")
+    .select("id, names, source")
     .eq("id", id)
     .eq("hidden", false)
     .maybeSingle();
@@ -40,6 +41,7 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
         Back to map
       </Link>
       <h1 className="text-xl font-semibold">{pickName(place.names as Record<string, string>, lang)}</h1>
+      <PlaceAttribution source={place.source as string} />
       {error && <p className="text-sm">Couldn&apos;t load this.</p>}
       <ul className="space-y-4">
         {pieces.map((p) => (
@@ -53,6 +55,7 @@ export default async function PlacePage({ params }: PageProps<"/place/[id]">) {
               returnTo={`/place/${id}`}
             />
             <p className="whitespace-pre-line">{p.text}</p>
+            <PieceAttribution url={p.attribution_url} />
             <div className="flex flex-wrap items-baseline gap-3 text-sm text-gray-600">
               <span>
                 {p.is_house ? `@${p.author_handle}` : <Link href={`/u/${p.author_handle}`} className="underline">@{p.author_handle}</Link>}

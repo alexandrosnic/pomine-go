@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   title: "Location Stories",
   description: "Stories tied to the places around you",
   manifest: "/manifest.webmanifest",
+  icons: { apple: "/icon-192.png" },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -35,6 +36,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <LanguagePicker />
         </header>
         {children}
+        <footer className="mt-auto space-y-1 p-3 text-center text-sm text-gray-600">
+          <nav className="flex justify-center gap-4">
+            <Link href="/terms" className="underline">Terms</Link>
+            <Link href="/privacy" className="underline">Privacy</Link>
+          </nav>
+          <p>Map data © OpenStreetMap contributors</p>
+        </footer>
       </body>
     </html>
   );
