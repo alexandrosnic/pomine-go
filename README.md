@@ -78,15 +78,17 @@ The person must have signed in and chosen their handle first.
 
 1. Create the Supabase project.
 2. Link and push the schema: `npx supabase link`, then `npx supabase db push`.
-3. In the hosted project's Authentication settings, set the Site URL to the production domain and add the production domain to the redirect allow-list.
-4. Set the hosted magic-link email template to match `supabase/templates/magic_link.html`: a link made from the redirect URL plus the token hash, pointing at `/auth/callback`.
-5. Create a Google Cloud API key restricted to the Cloud Translation API and the Cloud Text-to-Speech API.
-6. Set the environment variables at the hosting provider, including `GENERATION_PROVIDER=google`.
-7. Run `npx tsx --env-file=.env.local scripts/try-generation.ts` once and listen to the three files.
-8. Seed production: `npm run seed:nicosia -- --dry-run`, then `npm run seed:nicosia -- --yes` with the production values in the environment.
-9. Mark your own account as admin (see above).
-10. Replace the `[owner to add contact address]` and `[owner to confirm region]` placeholders in `src/app/terms/page.tsx` and `src/app/privacy/page.tsx`, and remove the "Draft, pending owner review" line once you approve the texts.
-11. Check on a phone over HTTPS: allow location, confirm a nearby place and its audio play in each of the three languages, post one piece by dictation and rate another. Record the result in `CHANGELOG.md`.
+3. Create the hosting project and connect the repository.
+4. Create a Google Cloud API key restricted to the Cloud Translation API and the Cloud Text-to-Speech API.
+5. Set the environment variables at the hosting provider, including `GENERATION_PROVIDER=google`.
+6. Deploy and note the production URL.
+7. In the hosted Supabase project's Authentication settings, set the Site URL to the production URL and add it to the redirect allow-list.
+8. Set the hosted magic-link email template to match `supabase/templates/magic_link.html`: a link made from the redirect URL plus the token hash, pointing at `/auth/callback`.
+9. Run `npx tsx --env-file=.env.local scripts/try-generation.ts` once and listen to the three files. It needs the production `GOOGLE_API_KEY` in the environment (the local `.env.local` has none), for example by putting it in `.env.local` for this run only.
+10. Seed production: `npm run seed:nicosia -- --dry-run`, then `npm run seed:nicosia -- --yes` with the production values in the environment.
+11. Mark your own account as admin (see above).
+12. Replace the `[owner to add contact address]` and `[owner to confirm region]` placeholders in `src/app/terms/page.tsx` and `src/app/privacy/page.tsx`, and remove the "Draft, pending owner review" line once you approve the texts.
+13. Check on a phone over HTTPS: allow location, confirm a nearby place and its audio play in each of the three languages, post one piece by dictation and rate another. Record the result in `CHANGELOG.md`.
 
 ## Known limits
 

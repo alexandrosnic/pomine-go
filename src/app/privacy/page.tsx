@@ -13,7 +13,9 @@ export default function PrivacyPage() {
 
       <section className="space-y-1">
         <h2 className="text-lg font-semibold">Your location</h2>
-        <p>Your position is used in your browser to show places near you. It is sent to the server only when you rate a piece or record a visit, together with its accuracy, to check that you are at the place.</p>
+        <p>While the app is open, your position is sent to our database to look up places near you, and the map area you are viewing is sent to load places on the map. This is not stored.</p>
+        <p>When you rate a piece, or a visit is recorded, your position and its accuracy are sent to check that you are at the place. What is stored is the rating with an on-site flag, or the visit (which place and when). Your coordinates are not stored.</p>
+        <p>When you add a place, the pin position you chose is stored and shown publicly.</p>
       </section>
 
       <section className="space-y-1">
@@ -24,7 +26,7 @@ export default function PrivacyPage() {
           <li>Your pieces.</li>
           <li>Your ratings.</li>
           <li>Your visits.</li>
-          <li>Your own recordings, if you make any.</li>
+          <li>Your own recordings, if you make any. A recording is stored and public with its piece.</li>
         </ul>
       </section>
 
@@ -38,13 +40,19 @@ export default function PrivacyPage() {
         <ul className="list-disc pl-5">
           <li>Supabase stores the data (region: [owner to confirm region]).</li>
           <li>The hosting provider serves the app.</li>
+          <li>OpenFreeMap provides the map tiles. It receives your IP address and the map area requested.</li>
           <li>Google translates pieces and turns them into speech. It receives the text of pieces, not your email.</li>
         </ul>
       </section>
 
       <section className="space-y-1">
+        <h2 className="text-lg font-semibold">Dictation</h2>
+        <p>Dictation uses your browser&apos;s built-in speech recognition, which may send audio to the browser&apos;s vendor. The app receives only the resulting text.</p>
+      </section>
+
+      <section className="space-y-1">
         <h2 className="text-lg font-semibold">Deleting your account</h2>
-        <p>Open your profile and use Delete my account. You confirm by typing your handle. This removes your account, your pieces, your ratings, your visits and your recordings.</p>
+        <p>Open your profile and use Delete my account. You confirm by typing your handle. This removes your account, your pieces, your ratings, your visits and your recordings. Places you added stay on the map, without your name attached.</p>
       </section>
 
       <section className="space-y-1">

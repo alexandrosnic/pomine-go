@@ -89,7 +89,12 @@ test("terms and privacy state the required points", async ({ page }) => {
   await expect(page.getByText("16 or older")).toBeVisible();
   await expect(page.getByText("keep ownership")).toBeVisible();
   await page.goto("/privacy");
-  for (const word of ["Supabase", "Google", "hosting provider", "Delete my account"]) {
+  const body = page.getByRole("main");
+  await expect(body).toContainText("your position is sent to our database to look up places near you");
+  await expect(body).toContainText("Your coordinates are not stored");
+  await expect(body).toContainText("the pin position you chose is stored and shown publicly");
+  await expect(body).not.toContainText("sent to the server only when");
+  for (const word of ["OpenFreeMap", "Supabase", "Google", "hosting provider", "Delete my account"]) {
     await expect(page.getByText(word).first()).toBeVisible();
   }
 });
