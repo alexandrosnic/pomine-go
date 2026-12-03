@@ -15,6 +15,7 @@ export type ParsedPlace = {
   lat: number;
   lng: number;
   wikipedia?: { lang: string; title: string };
+  wikidata?: string;
 };
 
 export function buildQuery(center = CENTER, radiusM = RADIUS_M): string {
@@ -53,7 +54,9 @@ function parseWikipediaTag(tag: string | undefined): ParsedPlace["wikipedia"] {
   const i = tag.indexOf(":");
   if (i < 1) return undefined;
   const lang = tag.slice(0, i).trim().toLowerCase();
-  const title = tag.slice(i + 1).trim();
+  let title = tag.slice(i + 1).replace(/#.*$/, "").trim(); // drop a #section
+  // a repeated language prefix: "en:En:Title"
+  if (title.toLowerCase().startsWith(`${lang}:`)) title = title.slice(lang.length + 1).trim();
   if (!/^[a-z]{2,3}(-[a-z0-9]+)*$/.test(lang) || !title) return undefined;
   return { lang, title };
 }
@@ -85,6 +88,8 @@ export function parseOverpass(json: unknown): ParsedPlace[] {
     const place: ParsedPlace = { sourceRef: `${e.type}/${e.id}`, names, lat, lng };
     const wikipedia = parseWikipediaTag(tags.wikipedia);
     if (wikipedia) place.wikipedia = wikipedia;
+    const wikidata = tags.wikidata?.trim();
+    if (wikidata && /^Q\d+$/.test(wikidata)) place.wikidata = wikidata;
     out.push(place);
   }
   return out;

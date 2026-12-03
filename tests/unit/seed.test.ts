@@ -4,6 +4,8 @@ import wikipediaSample from "../fixtures/wikipedia-summary-sample.json";
 import { describeExtent, parseOverpass, toGeoJSON } from "../../scripts/lib/overpass";
 import { parseSummary, wikipediaUrl } from "../../scripts/lib/wikipedia";
 import { starterText } from "../../scripts/lib/starter";
+import wikidataSample from "../fixtures/wikidata-sitelinks-sample.json";
+import { parseSitelinks } from "../../scripts/lib/wikidata";
 
 describe("parseOverpass", () => {
   const places = parseOverpass(overpassSample);
@@ -38,6 +40,21 @@ describe("parseOverpass", () => {
     const p = byRef["way/116919987"];
     expect(p).toBeDefined();
     expect(p.wikipedia).toBeUndefined();
+  });
+
+  it("returns the wikidata Q-id when the tag is present", () => {
+    expect(byRef["way/116919987"].wikidata).toBe("Q5644014");
+    expect(byRef["way/28958071"].wikidata).toBe("Q1476251");
+    expect(byRef["node/8173344095"].wikidata).toBeUndefined();
+  });
+
+  it("strips a #fragment and a repeated language prefix from wikipedia tags", () => {
+    const tag = (wikipedia: string) =>
+      parseOverpass({ elements: [{ type: "node", id: 1, lat: 1, lon: 2, tags: { name: "A", wikipedia } }] })[0].wikipedia;
+    expect(tag("en:Famagusta Gate#History")).toEqual({ lang: "en", title: "Famagusta Gate" });
+    expect(tag("en:En:Laiki Geitonia")).toEqual({ lang: "en", title: "Laiki Geitonia" });
+    expect(tag("tr:Selimiye Camii (Lefkoşa)")).toEqual({ lang: "tr", title: "Selimiye Camii (Lefkoşa)" });
+    expect(tag("en:#only fragment")).toBeUndefined();
   });
 
   it("ignores malformed input and malformed wikipedia tags", () => {
@@ -139,5 +156,22 @@ describe("starterText", () => {
 
   it("returns null when the cut result is under 80 characters", () => {
     expect(starterText("Short first sentence. " + "x".repeat(1500))).toBeNull();
+  });
+});
+
+describe("parseSitelinks", () => {
+  const found = parseSitelinks(wikidataSample);
+
+  it("prefers enwiki, then elwiki, then trwiki", () => {
+    expect(found.get("Q6046232")).toEqual({ lang: "en", title: "Famagusta Gate" });
+    expect(found.get("Q20949018")).toEqual({ lang: "en", title: "Akkavuk Mosque" });
+    expect(found.get("Q20501264")).toEqual({ lang: "tr", title: "Faneromeni Kilisesi" });
+  });
+
+  it("leaves out items with no sitelink, missing items and malformed input", () => {
+    expect(found.has("Q1000001")).toBe(false);
+    expect(found.has("Q1000002")).toBe(false);
+    expect(parseSitelinks(null).size).toBe(0);
+    expect(parseSitelinks({ entities: 5 }).size).toBe(0);
   });
 });

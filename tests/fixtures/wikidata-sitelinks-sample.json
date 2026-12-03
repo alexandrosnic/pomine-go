@@ -1,0 +1,62 @@
+{
+  "entities": {
+    "Q6046232": {
+      "type": "item",
+      "id": "Q6046232",
+      "sitelinks": {
+        "enwiki": {
+          "site": "enwiki",
+          "title": "Famagusta Gate",
+          "badges": []
+        },
+        "trwiki": {
+          "site": "trwiki",
+          "title": "Mağusa Kapısı",
+          "badges": []
+        }
+      }
+    },
+    "Q20501264": {
+      "type": "item",
+      "id": "Q20501264",
+      "sitelinks": {
+        "trwiki": {
+          "site": "trwiki",
+          "title": "Faneromeni Kilisesi",
+          "badges": []
+        }
+      }
+    },
+    "Q20949018": {
+      "type": "item",
+      "id": "Q20949018",
+      "sitelinks": {
+        "elwiki": {
+          "site": "elwiki",
+          "title": "Τζαμί Ακκαβούκ",
+          "badges": []
+        },
+        "enwiki": {
+          "site": "enwiki",
+          "title": "Akkavuk Mosque",
+          "badges": []
+        },
+        "trwiki": {
+          "site": "trwiki",
+          "title": "Akkavuk Mescidi",
+          "badges": []
+        }
+      }
+    },
+    "Q1000001": {
+      "type": "item",
+      "id": "Q1000001",
+      "sitelinks": []
+    },
+    "Q1000002": {
+      "id": "Q1000002",
+      "missing": ""
+    }
+  },
+  "success": 1
+}
